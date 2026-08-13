@@ -321,6 +321,16 @@ pctc:POS_GLV002_0805 a pctc:OperationEntity,
     pctc:positionTime "2026-08-05T06:00:00"^^xsd:dateTime ;
     pctc:speedKnots 16.2 .
 
+pctc:PORT_KRPUS a pctc:GeoEntity,
+        pctc:Port ;
+    pctc:hasAlias "Busan",
+        "Port of Busan",
+        "부산신항" ;
+    pctc:hasLocode "KRPUS" ;
+    pctc:locatedIn pctc:KR ;
+    pctc:maxDraft 17.0 ;
+    pctc:placeName "부산항" .
+
 pctc:Plant a owl:Class ;
     rdfs:label "생산공장"@ko ;
     rdfs:subClassOf pctc:DemandPoint .
@@ -2082,7 +2092,7 @@ pctc:PortCall a owl:Class ;
     rdfs:comment "Voyage-Port 사이 n항 관계의 구체화"@ko ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty pctc:callsAt ],
+            owl:onProperty pctc:partOfVoyage ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
             owl:onProperty pctc:partOfVoyage ],

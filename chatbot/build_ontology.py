@@ -370,6 +370,7 @@ CLAUSE_EFFECTS = [
 # 비교해 결정론적으로 정한다(extractor/promote.py). 그래서 enum 으로
 # 주입되지 않으며, 여기 있는 건 값의 출처를 한곳에 모으기 위해서다.
 EVENT_STATUSES = ["ongoing", "resolved"]
+VERIFICATION_STATES = ["candidate", "verified", "rejected"]
 
 
 def observed_types() -> list[str]:
@@ -435,6 +436,8 @@ DATA_PROPS: list[DataPropDef] = [
     DataPropDef("eventEnd", "사건 종료", "DisruptionEvent", XSD.dateTime),
     DataPropDef("eventStatus", "사건 상태", "DisruptionEvent", XSD.string,
                 comment=" | ".join(EVENT_STATUSES)),
+    DataPropDef("verificationState", "검증 상태", "DisruptionEvent", XSD.string,
+                comment=" | ".join(VERIFICATION_STATES)),
 
     DataPropDef("clusterId", "클러스터 ID", "CrisisCluster", XSD.string, functional=True),
     DataPropDef("clusterKeyword", "클러스터 키워드", "CrisisCluster", XSD.string),
@@ -444,6 +447,9 @@ DATA_PROPS: list[DataPropDef] = [
 
     DataPropDef("publishedAt", "게재 시각", "NewsArticle", XSD.dateTime),
     DataPropDef("headline", "표제", "NewsArticle", XSD.string),
+    DataPropDef("articleUrl", "기사 원문 URL", "NewsArticle", XSD.anyURI),
+    DataPropDef("evidenceQuote", "사건 근거 발췌", "NewsArticle", XSD.string,
+                comment="기사에서 사건 구조화에 직접 사용한 짧은 원문 발췌"),
     DataPropDef("clauseRef", "조항 번호", "ContractClause", XSD.string,
                 functional=True),
     DataPropDef("clauseTitle", "조항 제목", "ContractClause", XSD.string),
@@ -650,6 +656,9 @@ INSTANCES: list[tuple[str, str, dict]] = [
     ("PORT_KRUSN", "Port", {"hasLocode": "KRUSN", "placeName": "울산항",
                             "hasAlias": ["Ulsan", "Port of Ulsan", "울산"],
                             "maxDraft": 14.0, "locatedIn": "KR"}),
+    ("PORT_KRPUS", "Port", {"hasLocode": "KRPUS", "placeName": "부산항",
+                            "hasAlias": ["Busan", "Port of Busan", "부산신항"],
+                            "maxDraft": 17.0, "locatedIn": "KR"}),
     ("PORT_SGSIN", "Port", {"hasLocode": "SGSIN", "placeName": "싱가포르항",
                             "hasAlias": ["Singapore", "Port of Singapore",
                                          "싱가포르"],

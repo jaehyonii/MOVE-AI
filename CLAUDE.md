@@ -124,12 +124,16 @@ chatbot/
   paths.py        모든 파일 경로의 기준점
   logsink.py      커버리지 로그 sink (로컬 파일 | GCS)
   logs.py         로그 조회 CLI (빈도순 — 다음 할 일을 감이 아니라 횟수로)
+  production.py   데모 그래프와 합성 사건 없는 운영 기준 그래프 분리
+  verification.py 출처 교차검증·사건 수명주기·화면용 근거 조회
+  graphstore.py   검증 운영 그래프의 로컬/GCS 저장과 무중단 갱신
+  refresh_news.py 수집→추출→검증→게시 Cloud Run Job 진입점
   Dockerfile / docker-compose.yml / requirements.txt
 
 web/              Next.js 프런트엔드. chatbot 을 서버 사이드로만 호출한다
   lib/chatbot.ts        ID 토큰 붙여 chatbot 호출 (서버 전용)
   app/api/ask/route.ts  브라우저 -> web -> chatbot 프록시
-deploy/deploy.ps1  Cloud Run 배포 (서비스 2개 + IAM + 로그 버킷)
+deploy/deploy.ps1  Cloud Run 배포 (서비스 2개 + 뉴스 Job/Scheduler + GCS)
 ```
 
 **커버리지 로그는 `logsink` 를 통해서만 쓴다.** 파일에 직접 append 하면
@@ -172,7 +176,7 @@ Cloud Run 에서 사라진다 — 컨테이너 파일시스템은 인메모리�
   허용값을 온톨로지에서 런타임 도출(`observed_types()`/`propagation_types()`/
   `CERTAINTY_LEVELS`), 승격 시 E1(표기→URI)·E2(경로위기↔요충지) 사전 차단 +
   사후 게이트 재검사, 결정적 URI 명명으로 중복 억제, 기각/미매칭 jsonl 로그.
-  `run_extraction_check.py` 15/15 통과(음성 대조군 포함 — 위반을 직접 주입해
+  `run_extraction_check.py` 17/17 통과(음성 대조군 포함 — 위반을 직접 주입해
   게이트가 무는 것까지 확인).
   실기사 20건 Vertex 실측: 추출 20/20 LLM, 관련 16 / 신규 사건 2 / 중복 흡수 3 /
   E1 미매칭 7 / 대상 미특정 4 / 무관 4. (규칙 기반 하한선은 관련 5, 신규 2.)
@@ -272,6 +276,18 @@ Cloud Run 에서 사라진다 — 컨테이너 파일시스템은 인메모리�
   `pip` 이 Python 3.13 용 휠을 깐 venv 에서 3.12 인터프리터가 돌고 있었다
   (`pydantic_core` 임포트 실패로 LLM 경로 13개 모듈이 통째로 죽어 있었다).
   이미지 베이스를 3.12 로 고정하고 `requirements.txt` 에 검증된 조합만 적었다.
+- 실뉴스 운영 그래프 + 출처 표시 — 완료
+  `PCTC_DATA_MODE=production`에서는 합성 사건·기사를 제거한 기준 그래프만 쓰며,
+  GDELT 기사 수집→원문 본문 보강→LLM/규칙 추출→E1/E2 승격→A3 출처 교차검증을
+  통과한 사건만 `/events`에 노출한다. 검증 조건은 1등급 공식 출처 1건 또는
+  서로 다른 매체 도메인 2건(그중 2등급 이상 1건)이다. 기사 원문 URL과 근거 발췌는
+  `/ask` 응답, 좌측 사건 카드, 우측 근거 패널, 보고서까지 같은 데이터로 전달한다.
+  운영 TTL과 수집 기사 메타데이터는 GCS에 저장하고 API는 버전을 확인해 파싱
+  성공 시에만 그래프를 교체하며 실패 시 직전 정상 그래프를 유지한다. 배포
+  스크립트는 Cloud Run Job과 30분 주기 Scheduler를 함께 만든다. 운항·화물은
+  아직 합성 데이터이며 `/health`와 UI에 그 경계를 표시한다.
+  `run_production_check.py`, CQ, 추출 17/17, vertical slice, FastAPI 통합 검사,
+  프런트 lint·production build를 통과했다.
 
 - 온톨로지 v0.4 + 사건 없이 성립하는 템플릿 10종 — 완료
   스키마를 v0.4 로 올렸다(클래스 35→64, 객체속성 24→51, 데이터속성 38→111,

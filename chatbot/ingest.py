@@ -24,12 +24,13 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-import build_ontology as bo
 from extractor import extract as extractor
 from extractor import keyword as kw_extractor
 from extractor import promote as promoter
 from gates import validate as gates
 from llm import client as llm_client
+import production
+import verification
 
 
 def main() -> int:
@@ -53,7 +54,7 @@ def main() -> int:
     if args.limit:
         articles = articles[:args.limit]
 
-    base = bo.build()
+    base = production.reference_graph()
     print(f"베이스 그래프 {len(base)} 트리플 / 기사 {len(articles)}건\n")
 
     use_llm = not args.no_llm
@@ -71,6 +72,8 @@ def main() -> int:
     print("\n승격:")
     promotions = promoter.promote_many(base, pairs)
     merged = promoter.apply_promotions(base, promotions)
+    verification.recompute(merged)
+    verification.refresh_lifecycle(merged)
 
     # --- 집계 --------------------------------------------------------------
     relevant = [p for p in promotions if p.result.is_relevant]

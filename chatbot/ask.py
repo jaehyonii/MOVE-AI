@@ -12,9 +12,8 @@ LLM 라우팅에는 Vertex AI 의 Gemini 를 쓴다(`GOOGLE_CLOUD_PROJECT` + ADC
 설정이 없거나 호출이 실패하면 키워드 폴백으로 내려가므로 자격증명 없이도
 전 구간이 돈다. 다만 폴백으로 내려간 사실과 이유는 요약에 항상 표시된다.
 
-그래프는 build_ontology 로 만든 베이스에 scenarios.fake_events 오버레이를
-얹은 것을 쓴다. 하류 검증(run_vertical_slice.py)과 같은 그래프라 두 산출물이
-서로 모순되면 그건 파이프라인 문제이지 데이터 차이가 아니다.
+그래프는 PCTC_DATA_MODE 에 따라 데모 합성 시나리오 또는 검증된 운영 그래프를
+쓴다. 운영 모드에서 그래프가 아직 없으면 합성 사건으로 대체하지 않는다.
 """
 
 from __future__ import annotations
@@ -24,12 +23,12 @@ import sys
 import time
 from pathlib import Path
 
-import build_ontology as bo
+import graphstore
 import paths
+import production
 from llm import client as llm_client
 from reporter import answer as answer_renderer
 from router import dispatch
-from scenarios import fake_events, glovis_fleet
 from templates import registry
 from templates.registry import TEMPLATES
 
@@ -101,16 +100,12 @@ DEMO_QUESTIONS: list[tuple[str, str | None, bool]] = [
 
 
 def build_graph():
-    """
-    베이스 + 선단 오버레이 + 사건 오버레이.
-
-    순서가 중요하다: 선단이 먼저 들어와야 사건이 때릴 항차가 존재한다.
-    `run_vertical_slice.py` 는 선단 오버레이 없이 베이스만 쓴다 — 하류 검증의
-    기준 시나리오를 바꾸지 않기 위해서다.
-    """
-    base = bo.build()
-    with_fleet = glovis_fleet.apply_to(base)
-    return fake_events.apply_to(with_fleet).graph
+    """데모 또는 운영 그래프. 운영 모드에는 합성 사건을 섞지 않는다."""
+    if production.data_mode() == "production":
+        loaded = graphstore.load()
+        return (production.verified_graph(loaded)
+                if loaded is not None else production.reference_graph())
+    return production.demo_graph()
 
 
 BANNER = """

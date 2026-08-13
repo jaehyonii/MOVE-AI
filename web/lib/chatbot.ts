@@ -143,6 +143,15 @@ export type Failure = {
   detail: string;
 };
 
+export type Evidence = {
+  headline: string;
+  sourceName: string;
+  sourceTier: string;
+  publishedAt: string;
+  articleUrl: string | null;
+  evidenceQuote: string | null;
+};
+
 export type AskResponse = {
   question: string;
   /** 실패 없이 조회까지 갔는가. **0건도 true 다.** */
@@ -152,6 +161,7 @@ export type AskResponse = {
   matched_on: string | null;
   columns: string[];
   rows: Record<string, string | null>[];
+  evidence: Evidence[];
   row_count: number;
   /** 템플릿이 선언한 계산의 전제. 0건일 때도 온다 — 반드시 함께 보여준다. */
   note: string;
@@ -179,6 +189,12 @@ export type Health = {
   default_model: string;
   known_models: string[];
   log_sink: string;
+  data_mode: "demo" | "production";
+  graph_source: string;
+  graph_version: string;
+  graph_refresh_error: string;
+  event_data: "synthetic" | "verified-news";
+  operation_data: "synthetic";
   synthetic_data: boolean;
 };
 

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from rdflib import Graph
+from rdflib import Graph, Literal
 
 import build_ontology as bo
 
@@ -100,7 +100,22 @@ def gate_e2(g: Graph) -> GateResult:
     return GateResult("E2", "전파유형 정합성 (RouteCrisis <-> Chokepoint)", violations)
 
 
-GATES = [gate_e1, gate_e2]
+def gate_a3(g: Graph) -> GateResult:
+    """A3 - verified 표기가 실제 출처 규칙과 일치하는가."""
+    from verification import qualifies
+
+    violations = []
+    for event in g.subjects(bo.PCTC.verificationState, Literal("verified")):
+        if not qualifies(g, event):
+            violations.append(Violation(
+                gate="A3",
+                rule="공식 출처 1건 또는 독립 출처 2건",
+                subject=_local(event),
+            ))
+    return GateResult("A3", "출처 교차검증", violations)
+
+
+GATES = [gate_e1, gate_e2, gate_a3]
 
 
 def run_all(g: Graph) -> list[GateResult]:
