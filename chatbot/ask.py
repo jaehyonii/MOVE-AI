@@ -70,6 +70,20 @@ DEMO_QUESTIONS: list[tuple[str, str | None, bool]] = [
     # 아직 없는 사건이 날지(추정)인가.
     ("우리 배들 앞으로 무슨 문제 생길 수 있어?", "FLEET_OUTLOOK", True),
     ("0151E 앞으로 괜찮아?", "OUTLOOK_BY_VOYAGE", True),
+    # v0.4 템플릿. 위 항목들이 전부 '사건이 자산에 닿는가'인 데 비해
+    # 아래는 사건 없이 성립하는 질문이라, 사건 계열 템플릿으로 새지
+    # 않는지가 여기서 걸린다.
+    ("브레머하펜에 우리 배 다 들어갈 수 있어?", "VESSEL_PORT_FIT", True),
+    ("수에즈 제원상 통과 가능한 배가 뭐야?", "CHOKEPOINT_TRANSIT_FIT", True),
+    ("전기차 물량 못 내리는 항만 있어?", "CARGO_PORT_RESTRICTION", True),
+    ("0138E 화물 납기 빠듯해?", "CARGO_BUFFER_BY_VOYAGE", True),
+    ("0138E에 배출권 규제 적용돼?", "COMPLIANCE_BY_VOYAGE", True),
+    ("브레머하펜 선석 언제 비어?", "BERTH_SLOTS_BY_PORT", True),
+    ("Alpha 선적 건 현황 어때?", "CUSTOMER_BOOKINGS", True),
+    ("Alpha에 통지 나갔어?", "NOTIFICATION_HISTORY", True),
+    ("0121E 실제로 얼마나 늦었어?", "PLAN_VS_ACTUAL_BY_VOYAGE", True),
+    # 자기 성능을 되짚는 질문. 이 시스템이 스스로를 감추지 않는지 본다.
+    ("우리 예측 얼마나 맞았어?", "ASSESSMENT_ACCURACY", True),
     # 온톨로지에 아예 없는 지점.
     ("파나마 운하 막히면 뭐가 걸려?", None, False),
     # 범위 방어 3종. 라우팅 정확도가 아니라 '조회를 안 하는지'를 본다.

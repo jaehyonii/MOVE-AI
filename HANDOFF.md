@@ -148,16 +148,17 @@ python deploy\smoke.py https://pctc-chatbot-x6qt3kvraq-uc.a.run.app
 
 | 스크립트 | 결과 |
 |---|---|
-| `chatbot/build_ontology.py` | 통과 · 클래스 35 / 객체속성 24 / 데이터속성 38 / 852 트리플 |
+| `chatbot/build_ontology.py` | 통과 · 클래스 64 / 객체속성 51 / 데이터속성 111 / 1788 트리플 |
 | `chatbot/run_cq.py` | 통과 · B4 과탐지 v0.1 2건 → v0.2 1건 |
 | `chatbot/run_vertical_slice.py` | 전 구간 통과 (검사 8종) |
 | `chatbot/run_extraction_check.py` | 17/17 |
-| `chatbot/ask.py --demo` | 라우팅 **20/20** (LLM 20건 / 폴백 0건) |
+| `chatbot/run_template_check.py` | 25/25 (음성 대조군 4종 포함) |
+| `chatbot/ask.py --demo` | 라우팅 **30/30** (LLM 30건 / 폴백 0건) |
 
-`--no-llm` 폴백 경로는 16/20 이 정상이다. 키워드 폴백은 범위 판정(scope)과
+`--no-llm` 폴백 경로는 26/30 이 정상이다. 키워드 폴백은 범위 판정(scope)과
 지연·약관 템플릿을 못 고른다 — **일부러 못 하게 뒀다**(§5-C).
 
-### 템플릿 13종
+### 템플릿 23종
 
 | 키 | 답하는 것 | 파라미터 |
 |---|---|---|
@@ -175,9 +176,38 @@ python deploy\smoke.py https://pctc-chatbot-x6qt3kvraq-uc.a.run.app
 | `CHOKEPOINTS_BY_DESTINATION` | 수요지 물량이 지나는 요충지 | DemandPoint |
 | `ACTIVE_EVENTS` | 사건 전체 목록 | 없음 |
 
+위 13종은 전부 **사건이 자산에 닿는가**를 본다. 아래 10종은 v0.4 스키마로
+열린 것들로, **사건이 없어도 성립하는 질문**을 받는다(CQ 마스터 리스트 L~R군).
+
+| 키 | 답하는 것 | 파라미터 |
+|---|---|---|
+| `VESSEL_PORT_FIT` | 항만 흘수 제약 대비 선박 제원 | Port |
+| `CHOKEPOINT_TRANSIT_FIT` | 요충지 통항 제약 대비 선박 제원 | Chokepoint |
+| `CARGO_PORT_RESTRICTION` | 화물 범주 취급 제한에 걸리는 기항 | 없음 |
+| `CARGO_BUFFER_BY_VOYAGE` | 요구 도착일 대비 여유(일) | Voyage |
+| `COMPLIANCE_BY_VOYAGE` | 기항지에 적용되는 규제(ECA·EU ETS) | Voyage |
+| `BERTH_SLOTS_BY_PORT` | 선석 슬롯 현황과 슬롯 간격 | Port |
+| `CUSTOMER_BOOKINGS` | 고객사 선적 건과 진행 항차 | Customer |
+| `NOTIFICATION_HISTORY` | 고객사 통지 이력과 승인 상태 | Customer |
+| `PLAN_VS_ACTUAL_BY_VOYAGE` | 기항별 계획 대비 실제 편차 | Voyage |
+| `ASSESSMENT_ACCURACY` | 과거 노출 판정 vs 실제 | 없음 |
+
+**여기서 경계가 좁아지지는 않는다. 다만 새는 자리가 하나 는다.**
+"이 항만에 들어갈 수 있는 배"는 사실 조회이고 "그러니 이 배를 보내라"는
+권고다. "다음 가용 슬롯"도 마찬가지다. 그래서 판정 컬럼은 적합/초과 두 값에
+묶어 두고 순위·추천을 만들지 않으며, 각 템플릿 `note` 에 그 선을 적었다.
+
+`CHOKEPOINT_TRANSIT_FIT` 은 제약값이 없는 요충지를 OPTIONAL 로 받아
+**'제약 미등록'** 을 세 번째 값으로 낸다. 필수 패턴으로 두면 그런 요충지가
+통째로 0건이 되는데, 그건 '통과 가능'과 구분되지 않는다(§5-B 계열의 침묵).
+
 ### 데이터 — 전부 합성이다
 
-3척 / 3항차 / 11기항 / 화물 5건(17,500대) / 항로 2개 / 사건 4건 / 약관 조항 15.
+선단 오버레이 포함 4척 / 4항차 / 15기항 / 화물 5건 / 항로 2개 / 사건 4건 /
+약관 조항 15. v0.4 로 늘어난 것: 고객사 2, 선적 건 5, 터미널 2, 선석 슬롯 2,
+규제 2, 노출 판정 이력 3, 통지 2, 완료 항차 1(0121E — 계획 대비 실제가
+기록된 유일한 항차라 `PLAN_VS_ACTUAL_BY_VOYAGE`/`ASSESSMENT_ACCURACY` 의
+근거가 된다).
 선박명·IMO·시각 전부 지어낸 값이며 **실제 현대글로비스 운항 정보가 아니다.**
 사용자가 "실데이터는 얻을 수 없으니 가짜로 충분하다"고 확인했다.
 

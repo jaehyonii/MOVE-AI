@@ -120,6 +120,7 @@ chatbot/
   gates/          E1/E2/A3/E5 검증 함수
   reporter/       쿼리 결과 -> 자연어 보고서/메일
   eval/           표본 라벨링, 골든셋, 호출 로그(jsonl)
+  run_template_check.py  템플릿 표면 회귀 검사 (0건을 실패로 센다)
   paths.py        모든 파일 경로의 기준점
   logsink.py      커버리지 로그 sink (로컬 파일 | GCS)
   logs.py         로그 조회 CLI (빈도순 — 다음 할 일을 감이 아니라 횟수로)
@@ -287,6 +288,35 @@ Cloud Run 에서 사라진다 — 컨테이너 파일시스템은 인메모리�
   아직 합성 데이터이며 `/health`와 UI에 그 경계를 표시한다.
   `run_production_check.py`, CQ, 추출 17/17, vertical slice, FastAPI 통합 검사,
   프런트 lint·production build를 통과했다.
+
+- 온톨로지 v0.4 + 사건 없이 성립하는 템플릿 10종 — 완료
+  스키마를 v0.4 로 올렸다(클래스 35→64, 객체속성 24→51, 데이터속성 38→111,
+  인스턴스 58→106). **덮어쓰기가 아니라 병합이었다** — 외부 v0.4 안은
+  v0.2 에서 갈라져 나온 가지라 저장소에만 있던 것(ContractClause 15개 조항,
+  `containsChokepoint`, RED_SEA/HORMUZ, `hasAlias` domain 제거)이 없었다.
+  그대로 덮었으면 약관 인용과 해역→요충지 경로가 통째로 사라지는데,
+  그 실패는 조용하다(0건으로 보인다).
+  새 템플릿의 공통점은 **사건이 파라미터에도 변수에도 없다**는 것이다.
+  기존 13종은 전부 '사건이 자산에 닿는가'를 봤고, 새 10종은 사건이 없어도
+  성립한다: 제약 대조(`VESSEL_PORT_FIT`, `CHOKEPOINT_TRANSIT_FIT`,
+  `CARGO_PORT_RESTRICTION`), 계획 자체의 여유(`CARGO_BUFFER_BY_VOYAGE`),
+  규제(`COMPLIANCE_BY_VOYAGE`), 항만 처리(`BERTH_SLOTS_BY_PORT`),
+  고객사 축(`CUSTOMER_BOOKINGS`, `NOTIFICATION_HISTORY`),
+  실적(`PLAN_VS_ACTUAL_BY_VOYAGE`), 자기 판정 되짚기(`ASSESSMENT_ACCURACY`).
+  **경계가 좁아지는 게 아니라 종류가 하나 는다.** 제약 조회는 사실이지만
+  '그러니 이 배를 보내라'는 권고이고, 선석 목록은 사실이지만 '이 슬롯을
+  잡아라'는 권고다. 그래서 판정 컬럼을 적합/초과 두 값으로 묶고 순위·추천을
+  만들지 않으며, 각 템플릿의 `note` 에 그 선을 적었다.
+  L3 에서 새 침묵 유형을 하나 막았다: 통항 제한값이 없는 요충지를 필수
+  패턴으로 두면 통째로 0건이 되는데, 그건 '통과 가능'과 구분되지 않는다.
+  OPTIONAL 로 받아 **'제약 미등록'** 이라는 세 번째 값을 낸다.
+  `mapper/_NAME_PREDICATES` 주석이 경고하던 일이 실제로 일어났다 — 고객사는
+  이름이 `placeName` 도 `rdfs:label` 도 아닌 `customerName` 에 산다.
+  파라미터 클래스가 된 것만 색인에 넣는다(쓰이지 않는 클래스까지 넣으면
+  동명이의 후보만 는다).
+  골든셋 30문, 라우팅 **30/30** (LLM 30건 / 폴백 0건). 키워드 폴백은
+  26/30 이고 미스 4건은 종전과 같은 것들이다 — 신규 10종은 폴백에서도 전부
+  맞는다.
 
 작업이 끝날 때마다 이 목록만 갱신한다. 무엇을 왜 하는지는 아래 "순서 원칙"이 설명하고,
 지금 당장 뭘 만들지는 매번 별도 프롬프트로 지시받는다.

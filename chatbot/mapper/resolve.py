@@ -47,6 +47,11 @@ _NAME_PREDICATES = [
     "pctc:voyageId",
     "pctc:vesselName",
     "pctc:clusterId",
+    # 고객사는 이름이 placeName 도 label 도 아닌 customerName 에 산다.
+    # v0.4 로 Customer 가 파라미터 클래스가 되면서 필요해졌다. 이름 자리가
+    # 있는 클래스를 전부 넣지는 않는다(BookingLot 의 lotId 등) — 파라미터로
+    # 쓰이지 않는 클래스까지 색인하면 동명이의 후보만 늘어난다.
+    "pctc:customerName",
 ]
 
 UNMATCHED_LOG = paths.EVAL_DIR / "unmatched_alias.jsonl"
