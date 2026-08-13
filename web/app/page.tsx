@@ -202,6 +202,7 @@ function AnswerBody({ answer }: { answer: AskResponse }) {
 
 export default function Home() {
   const [events, setEvents] = useState<EventRow[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [messagesByEvent, setMessagesByEvent] = useState<Record<string, Message[]>>({});
@@ -209,23 +210,123 @@ export default function Home() {
   const [isTyping, setIsTyping] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [mobileProjectsOpen, setMobileProjectsOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const reportDialogRef = useRef<HTMLDivElement>(null);
+  const reportCloseRef = useRef<HTMLButtonElement>(null);
+  const reportTriggerRef = useRef<HTMLElement>(null);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileSidebarRef = useRef<HTMLElement>(null);
+
+  const openReport = useCallback(() => {
+    reportTriggerRef.current = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    setReportOpen(true);
+  }, []);
+  const closeReport = useCallback(() => setReportOpen(false), []);
 
   useEffect(() => {
     let cancelled = false;
     fetch("/api/events")
       .then(async (r) => {
-        if (!r.ok) throw new Error((await r.json()).detail ?? `HTTP ${r.status}`);
-        return r.json() as Promise<EventRow[]>;
+        const body = await r.json().catch(() => null);
+        if (!r.ok) {
+          throw new Error(body?.error ?? "사건 목록을 불러오지 못했습니다.");
+        }
+        return body as EventRow[];
       })
       .then((rows) => {
         if (cancelled) return;
         setEvents(rows);
         setActiveId(rows[0] ? String(rows[0].eventLabel) : null);
       })
-      .catch((e) => !cancelled && setLoadError(String(e.message ?? e)));
+      .catch(() => {
+        if (!cancelled) {
+          setLoadError("사건 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setEventsLoading(false);
+      });
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 780px)");
+    const sync = () => {
+      setIsMobile(media.matches);
+      if (!media.matches) setMobileProjectsOpen(false);
+    };
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileProjectsOpen) return;
+
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    const menuButton = mobileMenuButtonRef.current;
+    mobileSidebarRef.current
+      ?.querySelector<HTMLElement>("button:not([disabled])")
+      ?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileProjectsOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      if (previouslyFocused === menuButton) {
+        menuButton?.focus();
+      }
+    };
+  }, [mobileProjectsOpen]);
+
+  useEffect(() => {
+    if (!reportOpen) return;
+
+    const previouslyFocused = reportTriggerRef.current;
+    const dialog = reportDialogRef.current;
+    reportCloseRef.current?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeReport();
+        return;
+      }
+      if (event.key !== "Tab" || !dialog) return;
+
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ));
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (!dialog.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      previouslyFocused?.focus();
+      reportTriggerRef.current = null;
+    };
+  }, [reportOpen, closeReport]);
 
   const activeEvent = useMemo(
     () => events.find((e) => String(e.eventLabel) === activeId) ?? null,
@@ -260,19 +361,21 @@ export default function Home() {
         body: JSON.stringify({ question }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.detail ?? body.error ?? `HTTP ${res.status}`);
+      if (!res.ok) {
+        throw new Error(body.error ?? "진단 서비스에 연결하지 못했습니다.");
+      }
       setMessagesByEvent((cur) => ({
         ...cur,
         [key]: [...(cur[key] ?? []),
         { id: `a-${stamp}`, role: "assistant", answer: body as AskResponse, time: now() }],
       }));
-    } catch (e) {
+    } catch {
       // 빈 결과로 바꾸지 않는다. 사용자가 그걸 '영향 없음'으로 읽는다.
       setMessagesByEvent((cur) => ({
         ...cur,
         [key]: [...(cur[key] ?? []), {
           id: `a-${stamp}`, role: "assistant", time: now(),
-          text: `진단 서비스에 연결하지 못했다: ${e instanceof Error ? e.message : String(e)}`,
+          text: "진단 서비스에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",
         }],
       }));
     } finally {
@@ -286,13 +389,20 @@ export default function Home() {
   const lastAnswer = answers[answers.length - 1] ?? null;
 
   return (
-    <main className="app-shell">
+    <>
+    <main
+      className="app-shell"
+      inert={reportOpen ? true : undefined}
+    >
       <header className="topbar">
         <div className="brand-group">
           <button
+            ref={mobileMenuButtonRef}
             className="mobile-projects-button"
             onClick={() => setMobileProjectsOpen((o) => !o)}
             aria-label="사건 목록 열기"
+            aria-controls="project-sidebar"
+            aria-expanded={mobileProjectsOpen}
           >
             ☰
           </button>
@@ -305,11 +415,15 @@ export default function Home() {
 
         <div className="topbar-actions">
           <div className="connection-state">
-            <i /> {loadError ? "온톨로지 연결 실패" : `사건 ${events.length}건 연결됨`}
+            <i /> {eventsLoading
+              ? "사건 불러오는 중"
+              : loadError
+                ? "온톨로지 연결 실패"
+                : `사건 ${events.length}건 연결됨`}
           </div>
           <button
             className="report-primary"
-            onClick={() => setReportOpen(true)}
+            onClick={openReport}
             disabled={!lastAnswer}
           >
             <span>▤</span> 보고서 생성
@@ -319,7 +433,20 @@ export default function Home() {
       </header>
 
       <div className="workspace">
-        <aside className={`project-sidebar ${mobileProjectsOpen ? "is-open" : ""}`}>
+        {mobileProjectsOpen && (
+          <button
+            className="sidebar-backdrop"
+            onClick={() => setMobileProjectsOpen(false)}
+            aria-label="사건 목록 닫기"
+          />
+        )}
+        <aside
+          id="project-sidebar"
+          ref={mobileSidebarRef}
+          className={`project-sidebar ${mobileProjectsOpen ? "is-open" : ""}`}
+          aria-hidden={isMobile && !mobileProjectsOpen ? true : undefined}
+          inert={isMobile && !mobileProjectsOpen ? true : undefined}
+        >
           <div className="sidebar-heading">
             <div>
               <span className="eyebrow">위기 워크스페이스</span>
@@ -329,8 +456,11 @@ export default function Home() {
 
           <div className="project-list">
             {loadError && <div className="sidebar-error">{loadError}</div>}
-            {!loadError && events.length === 0 && (
+            {eventsLoading && (
               <div className="sidebar-error">사건을 불러오는 중…</div>
+            )}
+            {!eventsLoading && !loadError && events.length === 0 && (
+              <div className="sidebar-error">현재 파악된 사건이 없습니다.</div>
             )}
             {events.map((e) => {
               const label = String(e.eventLabel);
@@ -522,7 +652,7 @@ export default function Home() {
 
           <button
             className="report-secondary"
-            onClick={() => setReportOpen(true)}
+            onClick={openReport}
             disabled={!lastAnswer}
           >
             <span>▤</span>
@@ -534,16 +664,24 @@ export default function Home() {
           </button>
         </aside>
       </div>
+    </main>
 
       {reportOpen && activeEvent && (
-        <div className="report-overlay" role="dialog" aria-modal="true" aria-label="보고서 미리보기">
+        <div
+          ref={reportDialogRef}
+          className="report-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-dialog-title"
+          tabIndex={-1}
+        >
           <div className="report-toolbar">
             <div>
-              <strong>물류 리스크 영향 분석 보고서</strong>
+              <strong id="report-dialog-title">물류 리스크 영향 분석 보고서</strong>
               <span>미리보기 · {String(activeEvent.eventLabel)}</span>
             </div>
             <div>
-              <button onClick={() => setReportOpen(false)}>닫기</button>
+              <button ref={reportCloseRef} onClick={closeReport}>닫기</button>
               <button className="print-button" onClick={() => window.print()}>↓ PDF 저장</button>
             </div>
           </div>
@@ -601,11 +739,11 @@ export default function Home() {
                 합성 데이터로 생성된 AI 초안입니다. 외부 전달 전 출처와 수치를 다시
                 확인하세요.
               </p>
-              <span>1 / 1</span>
+              <span>조회 {answers.length}건</span>
             </footer>
           </article>
         </div>
       )}
-    </main>
+    </>
   );
 }
