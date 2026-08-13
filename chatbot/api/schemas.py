@@ -98,6 +98,9 @@ class HealthResponse(BaseModel):
     routing_backend: str
     default_model: str
     known_models: list[str]
+    log_sink: str = Field(
+        description="커버리지 로그가 실제로 쌓이는 곳. 컨테이너 로컬 경로면 "
+                    "인스턴스가 죽을 때 함께 사라진다는 뜻이다.")
     synthetic_data: bool = Field(
         default=True,
         description="그래프는 합성 데이터다. 실제 운항 판단에 쓰지 않는다.")

@@ -32,6 +32,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 import ask
+import logsink
 import paths
 from api import schemas
 from llm import client as llm_client
@@ -159,6 +160,7 @@ def health(request: Request) -> schemas.HealthResponse:
         routing_backend=llm_client.describe_backend(),
         default_model=llm_client.DEFAULT_MODEL,
         known_models=sorted(llm_client.KNOWN_MODELS),
+        log_sink=logsink.describe(),
     )
 
 

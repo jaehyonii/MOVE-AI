@@ -105,7 +105,8 @@
 
 ## 폴더 구조
 
-구현은 전부 `chatbot/` 아래에 있다. 저장소 루트에는 문서와 `.env` 만 둔다.
+진단 시스템은 전부 `chatbot/` 아래에 있다. `web/` 는 Next.js 프런트엔드,
+`deploy/` 는 Cloud Run 배포 스크립트다. 저장소 루트에는 그 외 문서와 `.env` 만 둔다.
 
 ```
 chatbot/
@@ -120,8 +121,22 @@ chatbot/
   reporter/       쿼리 결과 -> 자연어 보고서/메일
   eval/           표본 라벨링, 골든셋, 호출 로그(jsonl)
   paths.py        모든 파일 경로의 기준점
+  logsink.py      커버리지 로그 sink (로컬 파일 | GCS)
+  logs.py         로그 조회 CLI (빈도순 — 다음 할 일을 감이 아니라 횟수로)
   Dockerfile / docker-compose.yml / requirements.txt
+
+web/              Next.js 프런트엔드. chatbot 을 서버 사이드로만 호출한다
+  lib/chatbot.ts        ID 토큰 붙여 chatbot 호출 (서버 전용)
+  app/api/ask/route.ts  브라우저 -> web -> chatbot 프록시
+deploy/deploy.ps1  Cloud Run 배포 (서비스 2개 + IAM + 로그 버킷)
 ```
+
+**커버리지 로그는 `logsink` 를 통해서만 쓴다.** 파일에 직접 append 하면
+Cloud Run 에서 사라진다 — 컨테이너 파일시스템은 인메모리이고 인스턴스가
+여러 개면 각자 따로 쓴다. 그런데 에러는 안 난다. `PCTC_LOG_BUCKET` 이
+설정되면 GCS 로 나가며, **쓰기 실패는 예외로 올린다** — 삼키면 미매칭이
+날 때마다 조용히 유실되어 커버리지가 0으로 보이는데, 그게 바로 이 sink 가
+막으려는 실패다. 어디에 쌓이는지는 `/health` 의 `log_sink` 에 뜬다.
 
 **파일 경로는 `paths.py` 를 통해서만 잡는다.** 상대 경로(`eval/...`)를 직접
 쓰면 실행 디렉터리에 따라 다른 파일을 읽고 쓰는데, 그 실패는 조용하다 —

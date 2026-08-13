@@ -31,13 +31,21 @@ RUN mkdir -p /app/data/articles /app/eval /app/out \
     && chown -R pctc:pctc /app
 USER pctc
 
-EXPOSE 8000
+# 포트는 런타임이 정한다. Cloud Run 은 PORT 를 주입하고(기본 8080) 그 포트로
+# 듣지 않으면 컨테이너를 죽인다. 하드코딩하면 로컬에서는 되고 배포에서만
+# "컨테이너가 PORT 에서 시작하지 못했다"로 실패한다.
+ENV PORT=8080
+EXPOSE 8080
 
 # 그래프가 올라오기 전에는 503 이다. 헬스체크가 이걸 구분해 준다.
+# (Cloud Run 은 이 지시어를 쓰지 않는다 — 거기서는 시작 프로브가 같은 일을 한다.)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+    CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/health' % os.environ.get('PORT','8080'), timeout=4)"
 
+# 셸 형식이라 $PORT 가 확장된다. exec 로 바꿔 uvicorn 이 PID 1 을 받게 한다 —
+# 안 그러면 SIGTERM 이 셸에서 멈춰 Cloud Run 의 graceful shutdown 이 안 먹는다.
+#
 # 워커 1개로 둔다. 그래프는 워커마다 사본이 생기고, 커버리지 로그에
 # 여러 프로세스가 동시에 append 하면 줄이 섞인다. 처리량이 필요해지면
 # 워커를 늘리기 전에 로그를 프로세스별 파일로 나누는 게 먼저다.
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD exec uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1

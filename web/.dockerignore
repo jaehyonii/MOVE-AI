@@ -1,0 +1,20 @@
+node_modules
+.next
+out
+build
+.git
+.gitignore
+
+# 로컬 환경설정은 이미지에 굽지 않는다. 런타임 환경변수로 준다.
+.env
+.env.*
+!.env.example
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+Dockerfile
+.dockerignore
+README.md

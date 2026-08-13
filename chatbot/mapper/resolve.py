@@ -33,6 +33,7 @@ from pathlib import Path
 
 from rdflib import Graph
 
+import logsink
 import paths
 from run_cq import PREFIXES
 
@@ -127,14 +128,11 @@ def log_unmatched(result: ResolveResult, question: str = "",
     버리지 않는 이유: 이 로그가 온톨로지의 다음 확장 대상 목록이자
     커버리지 지표다. 조용히 실패하면 '영향 없음' 과 구분되지 않는다.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    record = {
+    logsink.append(path, {
         "logged_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "alias": result.alias,
         "expected_class": result.expected_class,
         "reason": result.reason,
         "candidates": result.candidates,
         "question": question,
-    }
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    })
