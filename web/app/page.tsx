@@ -82,6 +82,62 @@ function fmt(value: string | null | undefined): string {
   return s;
 }
 
+type EvidenceCard = {
+  badge: string;
+  title: string;
+  details: string[];
+};
+
+const EVIDENCE_TITLE_KEYS = [
+  "headline", "clauseTitle", "eventLabel", "voyageId", "routeLabel",
+  "portName", "destName", "cargoType", "targetName", "chokeName",
+];
+
+const EVIDENCE_DETAIL_KEYS = [
+  "sourceName", "publishedAt", "sourceTier", "vesselName", "chokeName",
+  "cargoType", "units", "destName", "portName", "clauseRef", "certainty",
+];
+
+function evidenceValue(key: string, value: string | null): string {
+  if (key === "certainty") {
+    return ({ confirmed: "확인됨", estimated: "추정", inferred: "추론" } as Record<string, string>)[String(value)]
+      ?? fmt(value);
+  }
+  if (key === "sourceTier") return `${fmt(value)}등급`;
+  return fmt(value);
+}
+
+function evidenceCards(answer: AskResponse): EvidenceCard[] {
+  return answer.rows.slice(0, 3).map((row, index) => {
+    const titleKey = EVIDENCE_TITLE_KEYS.find((key) => row[key]);
+    const details = EVIDENCE_DETAIL_KEYS
+      .filter((key) => key !== titleKey && row[key])
+      .slice(0, 3)
+      .map((key) => `${COLUMN_LABELS[key] ?? key} ${evidenceValue(key, row[key])}`);
+
+    return {
+      badge: row.headline ? "기사" : row.clauseRef ? "약관" : "데이터",
+      title: titleKey ? fmt(row[titleKey]) : `확인된 근거 ${index + 1}`,
+      details,
+    };
+  });
+}
+
+function evidencePath(answer: AskResponse): string[] {
+  const row = answer.rows[0];
+  if (!row) return [];
+
+  const values = [
+    answer.decision?.entity_alias,
+    row.targetName ?? row.chokeName,
+    row.voyageId ?? row.routeLabel,
+    row.cargoType ?? row.portName,
+    row.destName,
+  ].filter((value): value is string => Boolean(value));
+
+  return Array.from(new Set(values.map((value) => fmt(value)))).slice(0, 5);
+}
+
 /**
  * 백엔드 문구의 `**강조**` 를 굵게 렌더한다.
  *
@@ -406,6 +462,8 @@ export default function Home() {
     .filter((m) => m.role === "assistant" && m.answer?.ok)
     .map((m) => m.answer as AskResponse);
   const lastAnswer = answers[answers.length - 1] ?? null;
+  const lastEvidenceCards = lastAnswer ? evidenceCards(lastAnswer) : [];
+  const lastEvidencePath = lastAnswer ? evidencePath(lastAnswer) : [];
 
   return (
     <>
@@ -620,52 +678,87 @@ export default function Home() {
 
         <aside className="insight-panel">
           <div className="insight-heading">
-            <span className="eyebrow">LAST QUERY</span>
-            <h2>조회 결과 요약</h2>
+            <span className="eyebrow">ANSWER EVIDENCE</span>
+            <h2>답변 근거</h2>
           </div>
 
           {!lastAnswer ? (
             <p className="panel-empty">
-              질문을 하면 어떤 템플릿으로 무엇을 조회했는지 여기에 표시된다.
-              이 패널은 조회 결과만 보여주며 위험도를 매기지 않는다.
+              질문을 하면 답변에 사용된 데이터와 영향 연결 경로가 여기에 정리됩니다.
             </p>
           ) : (
             <>
-              <section className="fact-grid">
-                <div>
-                  <span>조회 항목</span>
-                  <strong>{lastAnswer.decision?.template_title ?? NA}</strong>
+              <section className={`evidence-status ${lastAnswer.row_count === 0 ? "is-empty" : ""}`}>
+                <div className="evidence-status-icon" aria-hidden="true">
+                  {lastAnswer.row_count > 0 ? "✓" : "!"}
                 </div>
                 <div>
-                  <span>결과</span>
-                  <strong>{lastAnswer.row_count}<small>건</small></strong>
-                </div>
-                <div>
-                  <span>라우팅</span>
-                  <strong>{lastAnswer.decision?.source ?? NA}</strong>
-                  <em>확신 {lastAnswer.decision?.confidence ?? NA}</em>
-                </div>
-                <div>
-                  <span>응답 시간</span>
-                  <strong>{(lastAnswer.elapsed_ms / 1000).toFixed(1)}<small>초</small></strong>
+                  <strong>
+                    {lastAnswer.row_count > 0
+                      ? `답변 근거 ${lastAnswer.row_count}건 확인`
+                      : "직접 근거를 찾지 못했습니다"}
+                  </strong>
+                  <p>{lastAnswer.decision?.template_title ?? "답변 근거 조회"}</p>
                 </div>
               </section>
 
-              {lastAnswer.note && (
+              {lastAnswer.row_count > 0 ? (
+                <>
+                  <section className="insight-section">
+                    <div className="section-title">
+                      <h3>확인된 근거</h3>
+                      <span>최대 3건 표시</span>
+                    </div>
+                    <div className="evidence-list">
+                      {lastEvidenceCards.map((item, index) => (
+                        <article className="evidence-card" key={`${item.title}-${index}`}>
+                          <div className="evidence-card-heading">
+                            <span>{item.badge}</span>
+                            <small>{String(index + 1).padStart(2, "0")}</small>
+                          </div>
+                          <strong>{item.title}</strong>
+                          {item.details.length > 0 && <p>{item.details.join(" · ")}</p>}
+                        </article>
+                      ))}
+                    </div>
+                    {lastAnswer.row_count > 3 && (
+                      <p className="evidence-more">나머지 {lastAnswer.row_count - 3}건은 답변 표에서 확인할 수 있습니다.</p>
+                    )}
+                  </section>
+
+                  {lastEvidencePath.length > 1 && (
+                    <section className="insight-section">
+                      <div className="section-title"><h3>영향 연결 경로</h3></div>
+                      <div className="evidence-path">
+                        {lastEvidencePath.map((value, index) => (
+                          <div key={`${value}-${index}`}>
+                            <span>{value}</span>
+                            {index < lastEvidencePath.length - 1 && <i aria-hidden="true">↓</i>}
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </>
+              ) : (
                 <section className="insight-section">
-                  <div className="section-title"><h3>계산의 전제</h3></div>
-                  <p className="panel-note"><Emphasized text={lastAnswer.note} /></p>
+                  <div className="section-title"><h3>이 결과의 의미</h3></div>
+                  <div className="evidence-caution">
+                    <strong>영향이 없다는 뜻은 아닙니다.</strong>
+                    <p>
+                      현재 온톨로지에 연결된 데이터에서 해당 경로를 확인하지 못했다는 뜻입니다.
+                      추가 뉴스와 운항 데이터 확인이 필요합니다.
+                    </p>
+                  </div>
                 </section>
               )}
 
-              <section className="insight-section">
-                <div className="section-title"><h3>확신 표기</h3></div>
-                <p className="panel-note">
-                  {Array.from(new Set(
-                    lastAnswer.rows.map((r) => r.certainty).filter(Boolean) as string[],
-                  )).join(", ") || "이 조회에는 확신 표기가 붙는 값이 없다."}
-                </p>
-              </section>
+              {lastAnswer.note && (
+                <section className="insight-section">
+                  <div className="section-title"><h3>판단 전 확인할 점</h3></div>
+                  <p className="panel-note"><Emphasized text={lastAnswer.note} /></p>
+                </section>
+              )}
             </>
           )}
 
@@ -676,8 +769,8 @@ export default function Home() {
           >
             <span>▤</span>
             <div>
-              <strong>이 분석으로 보고서 생성</strong>
-              <small>조회 결과 그대로 · PDF 저장</small>
+              <strong>이 답변으로 보고서 만들기</strong>
+              <small>근거와 주의사항 포함 · PDF 저장</small>
             </div>
             <b>→</b>
           </button>
