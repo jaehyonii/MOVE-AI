@@ -81,6 +81,21 @@ def main() -> int:
     check("LLM 라우팅", d.get("source") == "llm",
           d.get("fallback_reason") or "폴백 아님")
 
+    # --- 3b. v0.4 템플릿이 실제로 배포됐는가 ------------------------------
+    # 코드를 고쳐도 이미지를 다시 굽지 않으면 배포된 쪽은 옛 템플릿만
+    # 서비스한다. 그 상태는 오류가 아니라 **다른 템플릿으로 그럴듯하게
+    # 답하는** 상태라 눈으로는 구분되지 않는다. 사건과 무관한 질문을
+    # 하나 던져 확인한다 — 13종 시절에는 답할 수 없던 형태다.
+    print("\n3b. v0.4 템플릿 배포 확인")
+    fit = call(base, "/api/ask",
+               {"question": "브레머하펜에 우리 배 다 들어갈 수 있어?"})
+    fd = fit.get("decision") or {}
+    check("제약 대조 템플릿으로 라우팅", fd.get("template") == "VESSEL_PORT_FIT",
+          f"template={fd.get('template')}")
+    check("흘수 초과 선박이 결과에 드러남",
+          any(r.get("fit") == "흘수 초과" for r in fit.get("rows", [])),
+          f"{fit.get('row_count')}행")
+
     # --- 4. 범위 방어 ----------------------------------------------------
     print("\n4. 범위 방어")
     adv = call(base, "/api/ask", {"question": "수에즈 대신 어디로 우회해야 해?"})
