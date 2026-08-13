@@ -16,9 +16,10 @@ import json
 from datetime import date
 from pathlib import Path
 
+import paths
 from collector.gdelt import Article
 
-STORE_DIR = Path("data/articles")
+STORE_DIR = paths.ARTICLE_DIR
 
 
 def path_for(day: date, base: Path = STORE_DIR) -> Path:

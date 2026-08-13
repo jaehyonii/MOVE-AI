@@ -22,13 +22,14 @@ from typing import NamedTuple
 
 from rdflib import Graph
 
+import paths
 from llm import client as llm_client
 from llm.models import RouteDecision
 from mapper import resolve as mapper
 from templates import registry
 
 
-UNSUPPORTED_LOG = Path("eval/unsupported_questions.jsonl")
+UNSUPPORTED_LOG = paths.EVAL_DIR / "unsupported_questions.jsonl"
 
 
 class RouteFailure(NamedTuple):

@@ -9,3 +9,9 @@
 {"logged_at": "2026-08-12T16:36:09+00:00", "alias": "", "expected_class": "Chokepoint", "reason": "라우터가 질문에서 표기를 뽑지 못함", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
 {"logged_at": "2026-08-12T16:36:16+00:00", "alias": "", "expected_class": "Chokepoint", "reason": "라우터가 질문에서 표기를 뽑지 못함", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
 {"logged_at": "2026-08-12T16:40:19+00:00", "alias": "수에즈 운하", "expected_class": "DisruptionEvent", "reason": "일치하는 표기 없음", "candidates": [], "question": "수에즈 운하의 현재 상황 알려줘"}
+{"logged_at": "2026-08-13T01:38:11+00:00", "alias": "", "expected_class": "Chokepoint", "reason": "라우터가 질문에서 표기를 뽑지 못함", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-13T03:52:09+00:00", "alias": "", "expected_class": "Chokepoint", "reason": "라우터가 질문에서 표기를 뽑지 못함", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-13T03:52:27+00:00", "alias": "", "expected_class": "Chokepoint", "reason": "라우터가 질문에서 표기를 뽑지 못함", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-13T03:57:29+00:00", "alias": "", "expected_class": "Chokepoint", "reason": "라우터가 질문에서 표기를 뽑지 못함", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-13T04:02:12+00:00", "alias": "파나마 운하", "expected_class": "Chokepoint", "reason": "일치하는 표기 없음", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-13T04:06:33+00:00", "alias": "파나마 운하", "expected_class": "Chokepoint", "reason": "일치하는 표기 없음", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}

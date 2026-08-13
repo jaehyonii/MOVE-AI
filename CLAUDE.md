@@ -105,17 +105,29 @@
 
 ## 폴더 구조
 
+구현은 전부 `chatbot/` 아래에 있다. 저장소 루트에는 문서와 `.env` 만 둔다.
+
 ```
-llm/            tool_use 스킬 스펙 + Pydantic 모델 (프레임워크 아님, 스키마 정의 모듈)
-collector/      뉴스 수집 (GDELT/네이버)
-extractor/      llm/의 추출 스킬을 호출하는 얇은 래퍼
-mapper/         alias -> URI 매핑, 미매칭 로그
-router/         질문 -> 템플릿 dispatch (dict 기반, 그래프 아님)
-templates/      파라미터화된 SPARQL 템플릿
-gates/          E1/E2/A3/E5 검증 함수
-reporter/       쿼리 결과 -> 자연어 보고서/메일
-eval/           표본 라벨링, 골든셋, 호출 로그(jsonl)
+chatbot/
+  api/            FastAPI 래퍼 (배선·직렬화만. 판정 금지 구역)
+  llm/            tool_use 스킬 스펙 + Pydantic 모델 (프레임워크 아님, 스키마 정의 모듈)
+  collector/      뉴스 수집 (GDELT/네이버)
+  extractor/      llm/의 추출 스킬을 호출하는 얇은 래퍼
+  mapper/         alias -> URI 매핑, 미매칭 로그
+  router/         질문 -> 템플릿 dispatch (dict 기반, 그래프 아님)
+  templates/      파라미터화된 SPARQL 템플릿
+  gates/          E1/E2/A3/E5 검증 함수
+  reporter/       쿼리 결과 -> 자연어 보고서/메일
+  eval/           표본 라벨링, 골든셋, 호출 로그(jsonl)
+  paths.py        모든 파일 경로의 기준점
+  Dockerfile / docker-compose.yml / requirements.txt
 ```
+
+**파일 경로는 `paths.py` 를 통해서만 잡는다.** 상대 경로(`eval/...`)를 직접
+쓰면 실행 디렉터리에 따라 다른 파일을 읽고 쓰는데, 그 실패는 조용하다 —
+미매칭 로그가 엉뚱한 곳에 새로 생기면 커버리지 지표는 0줄로 보이고, 로그가
+곧 다음 할 일 목록인 이 프로젝트에서 그건 '확장할 개체가 없다'는 잘못된
+이야기가 된다. `PCTC_DATA_DIR`/`PCTC_EVAL_DIR`/`PCTC_OUT_DIR` 로 덮어쓴다.
 
 ## 진행 상황 (사실 기록만 — "다음에 할 일"은 여기 적지 않는다, 그건 프롬프트의 역할)
 
@@ -228,6 +240,22 @@ eval/           표본 라벨링, 골든셋, 호출 로그(jsonl)
   `run_vertical_slice.py` 에 기준 시각 필터 검사 5종 추가(양성·음성 동시 확인:
   0142E 는 잡히고 0138E 는 빠지되, 사건을 직접 물으면 0138E 가 그대로 나온다).
   골든셋 20문, 라우팅 20/20 (LLM 20건 / 폴백 0건).
+- 패키지화 + HTTP 서비스 + 컨테이너 — 완료
+  구현 전체를 `chatbot/` 으로 옮기고 파일 경로를 `paths.py` 로 앵커링했다.
+  CWD 의존 상대 경로(`data/articles`, `eval/*.jsonl`, TTL, 보고서 출력)가
+  남아 있으면 컨테이너에서 작업 디렉터리를 우리가 정하지 않으므로 로그가
+  엉뚱한 곳에 쌓인다. 무관한 디렉터리에서 실행해 미매칭 1건이 실제로
+  `chatbot/eval/` 에 붙는 것까지 확인했다.
+  `api/` 는 `dispatch.answer()` 를 감싸는 얇은 층이다 — 새 판정을 하지 않고,
+  실패해도 200 으로 돌려준다. 라우팅 실패·범위 밖 판정은 정상 동작이고
+  각각 이름이 붙어 있는데(`failure.kind`), HTTP 오류로 바꾸면 '서버 고장'과
+  '답할 수 없는 질문'이 한 덩어리가 되어 커버리지 로그를 읽을 수 없게 된다.
+  응답에 `confidence`/`scope`/`fallback_reason` 을 별도 필드로 올린다 —
+  마크다운만 주면 프로그램 소비자가 표만 파싱해 경고를 잃는다.
+  CLI 의 `--model` 과 달리 API 는 `KNOWN_MODELS` 밖 모델을 422 로 막는다.
+  `pip` 이 Python 3.13 용 휠을 깐 venv 에서 3.12 인터프리터가 돌고 있었다
+  (`pydantic_core` 임포트 실패로 LLM 경로 13개 모듈이 통째로 죽어 있었다).
+  이미지 베이스를 3.12 로 고정하고 `requirements.txt` 에 검증된 조합만 적었다.
 
 작업이 끝날 때마다 이 목록만 갱신한다. 무엇을 왜 하는지는 아래 "순서 원칙"이 설명하고,
 지금 당장 뭘 만들지는 매번 별도 프롬프트로 지시받는다.

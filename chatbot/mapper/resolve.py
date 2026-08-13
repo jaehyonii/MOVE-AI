@@ -33,6 +33,7 @@ from pathlib import Path
 
 from rdflib import Graph
 
+import paths
 from run_cq import PREFIXES
 
 # 개체 이름이 실릴 수 있는 자리. 클래스별로 분기하지 않고 전부 UNION 으로
@@ -47,7 +48,7 @@ _NAME_PREDICATES = [
     "pctc:clusterId",
 ]
 
-UNMATCHED_LOG = Path("eval/unmatched_alias.jsonl")
+UNMATCHED_LOG = paths.EVAL_DIR / "unmatched_alias.jsonl"
 
 _NORMALIZE_STRIP = re.compile(r"[\s\-_·]+")
 

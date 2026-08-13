@@ -25,6 +25,7 @@ import time
 from pathlib import Path
 
 import build_ontology as bo
+import paths
 from llm import client as llm_client
 from reporter import answer as answer_renderer
 from router import dispatch
@@ -196,8 +197,8 @@ def chat(g, *, use_llm: bool, model: str) -> int:
             continue
         if question.startswith("/save"):
             parts = question.split(maxsplit=1)
-            path = Path(parts[1].strip() if len(parts) > 1
-                        else "out/chat_session.md")
+            path = Path(parts[1].strip()) if len(parts) > 1 \
+                else paths.OUT_DIR / "chat_session.md"
             if not answers:
                 print("저장할 문답이 아직 없다.")
                 continue

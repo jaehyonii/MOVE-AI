@@ -1,0 +1,56 @@
+# PCTC 해상교란 진단 서비스
+#
+#   docker compose up --build
+#
+# 사전 준비 두 가지 — 둘 다 없으면 서비스는 뜨지만 라우팅이 키워드 폴백으로
+# 내려간다(골든셋 기준 20/20 -> 16/20). 폴백은 설계된 동작이지만 조용해서는
+# 안 되므로, 어느 경로로 답했는지는 /health 와 응답의 fallback_reason 에 뜬다.
+#
+#   1) ADC 로그인:  gcloud auth application-default login
+#   2) ADC 파일 경로를 GOOGLE_ADC_FILE 로 알려준다.
+#        Windows (PowerShell)
+#          $env:GOOGLE_ADC_FILE = "$env:APPDATA\gcloud\application_default_credentials.json"
+#        macOS / Linux
+#          export GOOGLE_ADC_FILE="$HOME/.config/gcloud/application_default_credentials.json"
+#
+#      경로를 못 찾으면 Docker 가 그 자리에 빈 디렉터리를 만들어 마운트하고,
+#      증상은 "인증이 안 된다"가 아니라 "파일이 디렉터리다"로 나온다.
+
+services:
+  chatbot:
+    build:
+      context: .
+    image: pctc-chatbot:0.2
+    container_name: pctc-chatbot
+    ports:
+      - "${PCTC_PORT:-8000}:8000"
+
+    # GOOGLE_CLOUD_PROJECT / GOOGLE_CLOUD_LOCATION 은 저장소 루트 .env 에서.
+    # 이미지 안에는 굽지 않는다(.dockerignore 로 제외).
+    env_file:
+      - ../.env
+
+    environment:
+      # ADC 파일을 컨테이너 안 경로로 알려준다.
+      GOOGLE_APPLICATION_CREDENTIALS: /adc/application_default_credentials.json
+      # 합성 데이터의 시각축이 2026-07~08 에 고정돼 있다. 실제 시계가 그
+      # 축을 지나면 향후 전망(OUTLOOK_*)이 항상 0건이 된다. 데이터를 미래로
+      # 밀지 말고 여기서 기준 시각을 옮긴다 — 데이터를 고치면 run_cq.py 의
+      # B4 비교와 골든셋 기대값까지 흔들린다.
+      PCTC_AS_OF: "${PCTC_AS_OF:-2026-08-13T09:00:00}"
+
+    volumes:
+      - "${GOOGLE_ADC_FILE}:/adc/application_default_credentials.json:ro"
+      # 커버리지 로그는 이 서비스의 산출물이다. 컨테이너와 함께 사라지면
+      # '온톨로지에 없는 개체'와 '없는 템플릿' 목록을 잃는다 —
+      # 이 프로젝트에서 다음 할 일을 정하는 것이 그 로그다.
+      #
+      # 리눅스 호스트에서는 바인드 마운트가 호스트 소유권을 그대로 들고
+      # 들어와 컨테이너 사용자(uid 10001)가 못 쓸 수 있다. 그때는
+      #     sudo chown -R 10001:10001 eval out
+      # 또는 `user: "${UID}:${GID}"` 로 맞춘다. Docker Desktop(Windows/macOS)
+      # 에서는 해당하지 않는다.
+      - ./eval:/app/eval
+      - ./out:/app/out
+
+    restart: unless-stopped

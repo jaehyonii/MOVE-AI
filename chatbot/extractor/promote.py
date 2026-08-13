@@ -30,13 +30,14 @@ from pathlib import Path
 from rdflib import Graph, Literal
 
 import build_ontology as bo
+import paths
 from extractor.extract import Article
 from llm.extraction import NO_CLUSTER
 from llm.models import ExtractionResult
 from mapper import resolve as mapper
 from run_cq import PREFIXES
 
-REJECTED_LOG = Path("eval/rejected_events.jsonl")
+REJECTED_LOG = paths.EVAL_DIR / "rejected_events.jsonl"
 
 # 표기를 해석할 기대 클래스. 상위 클래스 하나로 훑는 이유: 추출기는 대상이
 # 요충지인지 항만인지 말하지 않는다(말하게 하면 그것도 LLM 의 판정이 된다).

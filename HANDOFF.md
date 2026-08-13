@@ -21,30 +21,70 @@
 
 ### 실행
 
+구현은 전부 `chatbot/` 아래에 있다. 저장소 루트에는 문서와 `.env` 만 있다.
+
 ```powershell
 cd c:\Users\kk200\moveai
 $env:PCTC_AS_OF = "2026-08-13T09:00:00"   # 아래 4-A 참조. 없으면 향후전망이 0건
-.\.venv\Scripts\python.exe ask.py          # 대화형 (기본 사용 방식)
+.\.venv\Scripts\python.exe chatbot\ask.py  # 대화형 (기본 사용 방식)
 ```
+
+어느 디렉터리에서 실행해도 된다. 파일 경로는 `chatbot/paths.py` 가
+`__file__` 기준으로 잡으므로 로그·산출물은 항상 `chatbot/` 아래에 쌓인다.
 
 | 명령 | 용도 |
 |---|---|
-| `python ask.py` | 대화형 챗봇. `/help` `/templates` `/events` `/save` `/quit` |
-| `python ask.py "질문"` | 단발 질문 |
-| `python ask.py --demo` | 골든셋 20문 일괄 + 라우팅 채점 |
-| `python ask.py --no-llm` | 키워드 폴백만 (자격증명 없이) |
-| `python collect.py` | GDELT 뉴스 수집 → `data/articles/` |
-| `python ingest.py` | 수집 기사 → LLM 추출 → 사건 인스턴스 승격 |
+| `python chatbot\ask.py` | 대화형 챗봇. `/help` `/templates` `/events` `/save` `/quit` |
+| `python chatbot\ask.py "질문"` | 단발 질문 |
+| `python chatbot\ask.py --demo` | 골든셋 20문 일괄 + 라우팅 채점 |
+| `python chatbot\ask.py --no-llm` | 키워드 폴백만 (자격증명 없이) |
+| `python chatbot\collect.py` | GDELT 뉴스 수집 → `chatbot/data/articles/` |
+| `python chatbot\ingest.py` | 수집 기사 → LLM 추출 → 사건 인스턴스 승격 |
+
+### HTTP 서비스
+
+```powershell
+cd chatbot
+..\.venv\Scripts\python.exe -m uvicorn api.main:app --port 8000
+```
+
+| 엔드포인트 | 답하는 것 |
+|---|---|
+| `GET /health` | 트리플 수, 템플릿 수, 기준 시각, **라우팅이 LLM인지 폴백인지** |
+| `GET /templates` | 답할 수 있는 질문 유형 (CLI `/help` 와 같은 원천) |
+| `GET /events` | 지금 그래프에 있는 사건 |
+| `POST /ask` | `{question, use_llm?, model?}` → 판정 + 행 + 마크다운 |
+| `GET /docs` | OpenAPI UI |
+
+`POST /ask` 는 **실패해도 200** 이다. 라우팅 실패·매핑 실패·범위 밖 판정은
+정상 동작이고 각각 `failure.kind` 로 이름이 붙는다. HTTP 오류로 바꾸면
+'서버가 고장났다'와 '답할 수 없는 질문이다'가 한 덩어리가 되어, 커버리지
+로그가 가리키는 확장 대상을 읽을 수 없게 된다. 0건은 실패가 아니라
+`ok=true, row_count=0` 이며 `note` 에 전제가 함께 온다.
+
+### 컨테이너
+
+```powershell
+cd chatbot
+$env:GOOGLE_ADC_FILE = "$env:APPDATA\gcloud\application_default_credentials.json"
+docker compose up --build
+```
+
+`GOOGLE_ADC_FILE` 을 안 잡으면 Docker 가 그 자리에 빈 디렉터리를 만들어
+마운트하고, 증상은 "인증 실패"가 아니라 "파일이 디렉터리다"로 나온다.
+`GOOGLE_CLOUD_PROJECT` 등은 저장소 루트 `.env` 에서 `env_file` 로 들어간다
+(이미지에는 굽지 않는다). 워커는 1개다 — 늘리면 그래프 사본이 늘고
+커버리지 로그에 여러 프로세스가 동시에 append 한다.
 
 ### 검증 스위트 — 전부 green (2026-08-13 확인)
 
 | 스크립트 | 결과 |
 |---|---|
-| `build_ontology.py` | 통과 · 클래스 35 / 객체속성 24 / 데이터속성 38 / 852 트리플 |
-| `run_cq.py` | 통과 · B4 과탐지 v0.1 2건 → v0.2 1건 |
-| `run_vertical_slice.py` | 전 구간 통과 (검사 8종) |
-| `run_extraction_check.py` | 17/17 |
-| `ask.py --demo` | 라우팅 **20/20** (LLM 20건 / 폴백 0건) |
+| `chatbot/build_ontology.py` | 통과 · 클래스 35 / 객체속성 24 / 데이터속성 38 / 852 트리플 |
+| `chatbot/run_cq.py` | 통과 · B4 과탐지 v0.1 2건 → v0.2 1건 |
+| `chatbot/run_vertical_slice.py` | 전 구간 통과 (검사 8종) |
+| `chatbot/run_extraction_check.py` | 17/17 |
+| `chatbot/ask.py --demo` | 라우팅 **20/20** (LLM 20건 / 폴백 0건) |
 
 `--no-llm` 폴백 경로는 16/20 이 정상이다. 키워드 폴백은 범위 판정(scope)과
 지연·약관 템플릿을 못 고른다 — **일부러 못 하게 뒀다**(§5-C).
@@ -213,9 +253,15 @@ $env:PCTC_AS_OF = "2026-08-13T09:00:00"   # 아래 4-A 참조. 없으면 향후�
 
 ## 6. 코드 지도
 
+모두 `chatbot/` 아래 경로다.
+
 ```
+paths.py                모든 파일 경로의 기준점 (__file__ 앵커)
 ask.py                  진입점. 대화형 챗봇 + --demo 골든셋 20문
 collect.py / ingest.py  뉴스 수집 / 추출·승격 배치
+
+api/       main.py       FastAPI 앱 (배선·직렬화만)
+           schemas.py    요청·응답 모델. CLI 가 보여주는 것을 JSON 도 전부 보여준다
 
 llm/       client.py     Vertex AI 호출 (여기만 벤더 의존)
            skills.py     라우팅 스킬 스펙 + 시스템 프롬프트 (enum 은 registry 에서 런타임)
@@ -234,9 +280,10 @@ scenarios/ glovis_fleet.py, fake_events.py   오버레이 (베이스 불변)
 build_ontology.py       OWL 스키마 + 인스턴스 → TTL. 스키마 변경은 반드시 여기서
 ```
 
-**금지 구역 두 곳**: `templates/derive.py` 와 `reporter/answer.py` 에
+**금지 구역 세 곳**: `templates/derive.py`, `reporter/answer.py`, `api/main.py` 에
 조건 분기로 위험도를 매기거나 "따라서 ○○해야 한다"를 쓰는 코드가 생기면,
-판정과 권고가 서술 계층으로 샌 것이다.
+판정과 권고가 서술·전송 계층으로 샌 것이다. `api/` 는 응답을 골라 담는
+자리도 아니다 — 경고를 빼고 표만 내보내는 것이 곧 판정을 바꾸는 일이다.
 
 **`pctc-ontology.ttl` 을 손으로 고치지 않는다.** 항상 `build_ontology.py` 재실행.
 

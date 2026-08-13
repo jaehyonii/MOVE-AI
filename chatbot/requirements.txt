@@ -1,0 +1,18 @@
+# 실제로 검증한 조합만 적는다. 여기 적힌 버전은 로컬 venv(Python 3.12)에서
+# 전 검증 스위트를 통과한 것과 같다.
+#
+# websockets 는 상한이 중요하다 — google-genai 2.17 이 <17.0 을 요구하는데,
+# 상한 없이 두면 17.x 가 올라와 의존성이 깨진 채로 이미지가 만들어진다.
+
+# 그래프·검증
+rdflib==7.6.0
+pydantic==2.13.4
+
+# LLM 접속 (Vertex AI 하나뿐이다 — AI Studio 경로는 두지 않는다)
+google-genai==2.17.0
+websockets>=13.0.0,<17.0
+python-dotenv==1.2.2
+
+# HTTP 서비스
+fastapi==0.141.1
+uvicorn[standard]==0.52.1
