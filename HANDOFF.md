@@ -21,30 +21,138 @@
 
 ### 실행
 
+구현은 전부 `chatbot/` 아래에 있다. 저장소 루트에는 문서와 `.env` 만 있다.
+
 ```powershell
 cd c:\Users\kk200\moveai
 $env:PCTC_AS_OF = "2026-08-13T09:00:00"   # 아래 4-A 참조. 없으면 향후전망이 0건
-.\.venv\Scripts\python.exe ask.py          # 대화형 (기본 사용 방식)
+.\.venv\Scripts\python.exe chatbot\ask.py  # 대화형 (기본 사용 방식)
 ```
+
+어느 디렉터리에서 실행해도 된다. 파일 경로는 `chatbot/paths.py` 가
+`__file__` 기준으로 잡으므로 로그·산출물은 항상 `chatbot/` 아래에 쌓인다.
 
 | 명령 | 용도 |
 |---|---|
-| `python ask.py` | 대화형 챗봇. `/help` `/templates` `/events` `/save` `/quit` |
-| `python ask.py "질문"` | 단발 질문 |
-| `python ask.py --demo` | 골든셋 20문 일괄 + 라우팅 채점 |
-| `python ask.py --no-llm` | 키워드 폴백만 (자격증명 없이) |
-| `python collect.py` | GDELT 뉴스 수집 → `data/articles/` |
-| `python ingest.py` | 수집 기사 → LLM 추출 → 사건 인스턴스 승격 |
+| `python chatbot\ask.py` | 대화형 챗봇. `/help` `/templates` `/events` `/save` `/quit` |
+| `python chatbot\ask.py "질문"` | 단발 질문 |
+| `python chatbot\ask.py --demo` | 골든셋 20문 일괄 + 라우팅 채점 |
+| `python chatbot\ask.py --no-llm` | 키워드 폴백만 (자격증명 없이) |
+| `python chatbot\collect.py` | GDELT 뉴스 수집 → `chatbot/data/articles/` |
+| `python chatbot\ingest.py` | 수집 기사 → LLM 추출 → 사건 인스턴스 승격 |
+
+### HTTP 서비스
+
+```powershell
+cd chatbot
+..\.venv\Scripts\python.exe -m uvicorn api.main:app --port 8000
+```
+
+| 엔드포인트 | 답하는 것 |
+|---|---|
+| `GET /health` | 트리플 수, 템플릿 수, 기준 시각, **라우팅이 LLM인지 폴백인지** |
+| `GET /templates` | 답할 수 있는 질문 유형 (CLI `/help` 와 같은 원천) |
+| `GET /events` | 지금 그래프에 있는 사건 |
+| `POST /ask` | `{question, use_llm?, model?}` → 판정 + 행 + 마크다운 |
+| `GET /docs` | OpenAPI UI |
+
+`POST /ask` 는 **실패해도 200** 이다. 라우팅 실패·매핑 실패·범위 밖 판정은
+정상 동작이고 각각 `failure.kind` 로 이름이 붙는다. HTTP 오류로 바꾸면
+'서버가 고장났다'와 '답할 수 없는 질문이다'가 한 덩어리가 되어, 커버리지
+로그가 가리키는 확장 대상을 읽을 수 없게 된다. 0건은 실패가 아니라
+`ok=true, row_count=0` 이며 `note` 에 전제가 함께 온다.
+
+### 컨테이너
+
+```powershell
+cd chatbot
+$env:GOOGLE_ADC_FILE = "$env:APPDATA\gcloud\application_default_credentials.json"
+docker compose up --build
+```
+
+`GOOGLE_ADC_FILE` 을 안 잡으면 Docker 가 그 자리에 빈 디렉터리를 만들어
+마운트하고, 증상은 "인증 실패"가 아니라 "파일이 디렉터리다"로 나온다.
+`GOOGLE_CLOUD_PROJECT` 등은 저장소 루트 `.env` 에서 `env_file` 로 들어간다
+(이미지에는 굽지 않는다). 워커는 1개다 — 늘리면 그래프 사본이 늘고
+커버리지 로그에 여러 프로세스가 동시에 append 한다.
+
+### Cloud Run 배포
+
+```powershell
+.\deploy\deploy.ps1 -ProjectId <프로젝트> -Region us-central1 -Service chatbot
+```
+
+`-Service` 는 `both`(기본) / `chatbot` / `web`. web 은 Next.js 코드가
+들어온 뒤에야 배포된다(§4-H).
+
+`-Region`(Cloud Run)과 `-VertexLocation`(모델 호출)은 **다른 축이다.**
+`KNOWN_MODELS` 는 us-central1 에서 실호출로 확인한 목록이라, Cloud Run 을
+서울로 옮겨도 Vertex 는 us-central1 로 둔다. 섞으면 "list_models 에 뜨는데
+404" 로 나온다.
+
+**`.ps1` 은 UTF-8 BOM 이 있어야 한다.** PowerShell 5.1 은 BOM 없는 파일을
+ANSI 로 읽어 한글 주석이 깨지고, 증상은 인코딩이 아니라
+`Missing ')' in function parameter list` 같은 엉뚱한 파서 오류로 나온다.
+같은 이유로 `$ErrorActionPreference='Stop'` 아래에서는 네이티브 명령의
+stderr 가 `2>$null` 을 써도 스크립트를 죽인다 — 존재 확인은 `Test-Exists`
+처럼 `$LASTEXITCODE` 만 보고 판단한다. 둘 다 이 배포에서 실제로 겪었다.
+
+```
+브라우저 --(공개)--> web --(ID 토큰)--> chatbot --> Vertex AI
+                                          |
+                                          +--> GCS (커버리지 로그)
+```
+
+| 결정 | 이유 |
+|---|---|
+| chatbot 은 `--no-allow-unauthenticated` | 공개면 누구나 `/ask` 를 호출하고, 그건 남이 우리 Vertex 비용을 쓰는 것이다 |
+| 브라우저는 chatbot 을 직접 안 부른다 | 그러려면 chatbot 이 공개여야 한다. `web/app/api/ask/route.ts` 가 프록시한다 |
+| 서비스 계정 2개 | 기본 Compute SA 를 쓰면 web 도 Vertex·GCS 에 닿는다. web 은 chatbot 호출 권한만 있으면 된다 |
+| `--min-instances 1` | 0 으로 내려가면 콜드 스타트마다 그래프를 다시 빌드한다 |
+| 로그는 GCS 로 | 아래 §4-G |
+
+ADC 파일 마운트는 **로컬 전용**이다. Cloud Run 에서는 런타임 서비스 계정이
+대신하므로 `GOOGLE_ADC_FILE` 이 필요 없다(대신 그 SA 에 `roles/aiplatform.user`).
+
+#### 실배포 확인 (2026-08-13)
+
+`project-7ce2326e-286d-42ad-936` / us-central1 에 chatbot 배포·검증 완료.
+
+```powershell
+python deploy\smoke.py https://pctc-chatbot-x6qt3kvraq-uc.a.run.app
+```
+
+스모크 8종 전부 통과. 로컬에서 통과한 것을 다시 세는 게 아니라
+**배포에서만 달라지는 것**을 본다:
+
+| 검사 | 결과 |
+|---|---|
+| 토큰 없이는 거부 | HTTP 403 |
+| PORT 바인딩 + 그래프 빌드 | 1082 트리플 / 템플릿 13종 |
+| Vertex 자격증명 (ADC 파일 없이 런타임 SA 로) | 성공 |
+| 로그 sink 가 GCS | `gs://...-pctc-eval/eval` |
+| LLM 라우팅 (폴백 아님) | 1581ms |
+| 우회 권고 거절 | `advisory`, 0행 |
+| 미매칭이 이름 붙은 실패로 | `unmatched` |
+
+로그 왕복도 확인했다 — 배포된 서비스가 '파나마 운하' 미매칭을 GCS 에 쓰고
+`PCTC_LOG_BUCKET` 을 설정한 로컬 `chatbot/logs.py` 가 그걸 읽어냈다.
+이 왕복이 되어야 커버리지 지표가 배포 후에도 살아 있는 것이다.
+
+배포에서 밟은 함정 하나 더: `gcloud run deploy --source` 는 **Compute 기본
+서비스 계정**으로 빌드하는데, 최근 만든 프로젝트에서는 이 계정에 기본 역할이
+없다. 증상이 권한 이야기가 아니라 `could not resolve source` 로 나온다.
+스크립트가 `roles/cloudbuild.builds.builder` 를 부여한다.
 
 ### 검증 스위트 — 전부 green (2026-08-13 확인)
 
 | 스크립트 | 결과 |
 |---|---|
-| `build_ontology.py` | 통과 · 클래스 35 / 객체속성 24 / 데이터속성 38 / 852 트리플 |
-| `run_cq.py` | 통과 · B4 과탐지 v0.1 2건 → v0.2 1건 |
-| `run_vertical_slice.py` | 전 구간 통과 (검사 8종) |
-| `run_extraction_check.py` | 17/17 |
-| `ask.py --demo` | 라우팅 **20/20** (LLM 20건 / 폴백 0건) |
+| `chatbot/build_ontology.py` | 통과 · 클래스 35 / 객체속성 24 / 데이터속성 38 / 852 트리플 |
+| `chatbot/run_cq.py` | 통과 · B4 과탐지 v0.1 2건 → v0.2 1건 |
+| `chatbot/run_vertical_slice.py` | 전 구간 통과 (검사 8종) |
+| `chatbot/run_extraction_check.py` | 17/17 |
+| `chatbot/ask.py --demo` | 라우팅 **20/20** (LLM 20건 / 폴백 0건) |
 
 `--no-llm` 폴백 경로는 16/20 이 정상이다. 키워드 폴백은 범위 판정(scope)과
 지연·약관 템플릿을 못 고른다 — **일부러 못 하게 뒀다**(§5-C).
@@ -151,7 +259,37 @@ $env:PCTC_AS_OF = "2026-08-13T09:00:00"   # 아래 4-A 참조. 없으면 향후�
 - 베이스 `ROUTE_FEA1` 에 바브엘만데브 구간 추가 → CQ 기준 시나리오를 건드린다.
 - 해역→요충지 조인을 `EXPOSURE_BY_CHOKEPOINT` / `IMPACT_PATH_BY_EVENT` 로
   확대 (지금은 `DELAY_BY_EVENT` 와 `OUTLOOK_*` 에만 있다) → 도메인 판단.
-- `requirements.txt` 없음 (제안했으나 요청받지 않음).
+
+### G. 커버리지 로그가 Cloud Run 에서 사라지는 문제 — 해결됨
+
+컨테이너 파일시스템은 인메모리이고 인스턴스가 여러 개면 각자 따로 쓴다.
+그런데 **에러가 나지 않는다** — 지표가 조용히 0줄이 되고 '확장할 개체가
+없다'는 잘못된 이야기를 하게 된다. 이 프로젝트에서 로그가 곧 다음 할 일
+목록이므로(§5-D) 배포하면서 가장 먼저 깨졌을 자리다.
+
+`chatbot/logsink.py` 가 `PCTC_LOG_BUCKET` 유무로 로컬 파일과 GCS 를 가른다.
+GCS 객체는 이어붙일 수 없어서 **레코드 하나를 객체 하나로** 쓴다
+(`eval/<로그이름>/<날짜>/<시각>-<난수>.json`). 한 객체를 읽어 다시 쓰면
+인스턴스 둘이 서로의 줄을 덮어쓰고, 그 손실 역시 조용하다.
+
+쓰기 실패는 **예외로 올린다.** 답변 하나를 잃더라도 그게 낫다 — 권한이
+틀렸을 때 삼키면 미매칭마다 조용히 유실된다. 어디에 쌓이는지는
+`/health` 의 `log_sink` 에 뜬다.
+
+읽는 경로도 같이 만들었다(`python chatbot/logs.py`). 쌓기만 하고 읽을 수
+없으면 로그가 아니라 쓰레기다. 빈도순으로 낸다 — 다음에 뭘 만들지를
+감이 아니라 횟수로 정하기 위해서다.
+
+### H. web (Next.js) — 뼈대만 있다
+
+`web/` 에 Dockerfile·프록시 라우트·chatbot 클라이언트만 있고 **실제 UI
+코드는 아직 없다**(사용자가 붙여넣을 예정). 코드가 들어오면 확인할 것:
+
+- `next.config.js` 에 `output: 'standalone'` — 없으면 Dockerfile 의
+  마지막 COPY 가 실패한다.
+- 패키지 매니저가 npm 이 맞는지 (pnpm/yarn 이면 install 단계를 바꾼다).
+- `@/lib/chatbot` 경로 별칭이 `tsconfig.json` 에 있는지.
+- App Router 가 아니면 `app/api/ask/route.ts` 대신 `pages/api/ask.ts` 로 옮긴다.
 
 ---
 
@@ -213,9 +351,17 @@ $env:PCTC_AS_OF = "2026-08-13T09:00:00"   # 아래 4-A 참조. 없으면 향후�
 
 ## 6. 코드 지도
 
+모두 `chatbot/` 아래 경로다.
+
 ```
+paths.py                모든 파일 경로의 기준점 (__file__ 앵커)
+logsink.py              커버리지 로그 sink (로컬 파일 | GCS). 실패는 예외로 올린다
+logs.py                 로그 조회 CLI. 빈도순 = 다음 할 일 우선순위
 ask.py                  진입점. 대화형 챗봇 + --demo 골든셋 20문
 collect.py / ingest.py  뉴스 수집 / 추출·승격 배치
+
+api/       main.py       FastAPI 앱 (배선·직렬화만)
+           schemas.py    요청·응답 모델. CLI 가 보여주는 것을 JSON 도 전부 보여준다
 
 llm/       client.py     Vertex AI 호출 (여기만 벤더 의존)
            skills.py     라우팅 스킬 스펙 + 시스템 프롬프트 (enum 은 registry 에서 런타임)
@@ -234,11 +380,24 @@ scenarios/ glovis_fleet.py, fake_events.py   오버레이 (베이스 불변)
 build_ontology.py       OWL 스키마 + 인스턴스 → TTL. 스키마 변경은 반드시 여기서
 ```
 
-**금지 구역 두 곳**: `templates/derive.py` 와 `reporter/answer.py` 에
+**금지 구역 세 곳**: `templates/derive.py`, `reporter/answer.py`, `api/main.py` 에
 조건 분기로 위험도를 매기거나 "따라서 ○○해야 한다"를 쓰는 코드가 생기면,
-판정과 권고가 서술 계층으로 샌 것이다.
+판정과 권고가 서술·전송 계층으로 샌 것이다. `api/` 는 응답을 골라 담는
+자리도 아니다 — 경고를 빼고 표만 내보내는 것이 곧 판정을 바꾸는 일이다.
 
 **`pctc-ontology.ttl` 을 손으로 고치지 않는다.** 항상 `build_ontology.py` 재실행.
+
+저장소 루트의 나머지:
+
+```
+web/       Dockerfile          Next.js standalone 빌드 (전제는 §4-H)
+           lib/chatbot.ts      ID 토큰 붙여 chatbot 호출 — 서버 전용
+           app/api/ask/route.ts 브라우저 -> web -> chatbot 프록시
+deploy/    deploy.ps1          Cloud Run 배포 (서비스 2개 + IAM + 로그 버킷)
+```
+
+`lib/chatbot.ts` 를 클라이언트 컴포넌트에서 임포트하지 않는다. ID 토큰이
+브라우저로 나가면 chatbot 을 비공개로 둔 의미가 없다.
 
 ---
 

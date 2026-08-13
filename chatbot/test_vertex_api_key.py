@@ -9,27 +9,29 @@ Vertex AI 테스트 스크립트 (ADC 방식)
   pip install --upgrade google-genai python-dotenv
   gcloud auth application-default login   # 브라우저 로그인 1회
 
-.env 파일 (이 스크립트와 같은 폴더에 생성, 민감정보 아님):
+.env 파일 (`chatbot/.env` 또는 저장소 루트 `.env`, 민감정보 아님):
   GOOGLE_CLOUD_PROJECT=your-project-id
   GOOGLE_CLOUD_LOCATION=us-central1
 
 실행 방법:
-  python test_vertex_api_key.py
+  python chatbot/test_vertex_api_key.py
 """
-import os
-from dotenv import load_dotenv
 from google import genai
 
-load_dotenv()  # 같은 폴더의 .env 파일을 읽어 환경변수로 등록
+# 본체와 같은 로더를 쓴다. 여기만 `load_dotenv()` 기본 탐색을 쓰면 진단
+# 스크립트와 실제 실행이 다른 파일을 읽어, 여기서 성공하고 본체에서
+# 폴백으로 떨어지는 상황을 만들 수 있다.
+import config
 
-PROJECT_ID = os.environ.get("GOOGLE_CLOUD_PROJECT")
-LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
+PROJECT_ID = config.env("GOOGLE_CLOUD_PROJECT")
+LOCATION = config.env("GOOGLE_CLOUD_LOCATION", "us-central1")
 
 
 def main():
     if not PROJECT_ID:
         print("⚠️  .env 파일에서 GOOGLE_CLOUD_PROJECT를 찾지 못했습니다.")
-        print("   스크립트와 같은 폴더에 .env 파일을 만들고 아래처럼 입력했는지 확인하세요:")
+        print(f"   찾아본 경로: {config.env_file()}")
+        print("   아래처럼 입력했는지 확인하세요:")
         print("   GOOGLE_CLOUD_PROJECT=your-project-id")
         print("   GOOGLE_CLOUD_LOCATION=us-central1")
         return

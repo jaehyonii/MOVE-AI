@@ -18,10 +18,11 @@ from pathlib import Path
 
 from rdflib import Graph
 
+import paths
 from llm import client as llm_client
 from llm.models import ExtractionResult
 
-STORE_DIR = Path("data/articles")
+STORE_DIR = paths.ARTICLE_DIR
 
 
 @dataclass

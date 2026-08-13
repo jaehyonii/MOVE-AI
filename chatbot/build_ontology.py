@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 from rdflib import Graph, Namespace, Literal, BNode, RDF, RDFS, OWL, XSD, URIRef
 from rdflib.collection import Collection
 
+import paths
+
 # --------------------------------------------------------------------------
 # 네임스페이스
 # --------------------------------------------------------------------------
@@ -935,7 +937,8 @@ def build(schema_only: bool = False, materialize: bool = True) -> Graph:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="PCTC 온톨로지 빌더")
-    ap.add_argument("--out", default="pctc-ontology.ttl", help="출력 TTL 경로")
+    ap.add_argument("--out", default=str(paths.ONTOLOGY_TTL),
+                    help="출력 TTL 경로")
     ap.add_argument("--schema-only", action="store_true", help="인스턴스 제외")
     ap.add_argument("--no-materialize", action="store_true",
                     help="속성 체인 전개 생략 (외부 추론기 사용 시)")

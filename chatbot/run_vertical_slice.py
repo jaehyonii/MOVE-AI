@@ -31,6 +31,7 @@ from typing import NamedTuple
 from rdflib import Graph
 
 import build_ontology as bo
+import paths
 from gates import validate as gates
 from reporter import render as reporter
 from run_cq import PREFIXES
@@ -156,7 +157,8 @@ def check_outlook_horizon(g: Graph) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="하류 파이프라인 vertical slice")
-    ap.add_argument("--out", default="out/vertical_slice_report.md")
+    ap.add_argument("--out",
+                    default=str(paths.OUT_DIR / "vertical_slice_report.md"))
     ap.add_argument("--print-report", action="store_true",
                     help="보고서 전문을 표준출력에도 찍는다")
     args = ap.parse_args()

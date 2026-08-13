@@ -22,13 +22,15 @@ from typing import NamedTuple
 
 from rdflib import Graph
 
+import logsink
+import paths
 from llm import client as llm_client
 from llm.models import RouteDecision
 from mapper import resolve as mapper
 from templates import registry
 
 
-UNSUPPORTED_LOG = Path("eval/unsupported_questions.jsonl")
+UNSUPPORTED_LOG = paths.EVAL_DIR / "unsupported_questions.jsonl"
 
 
 class RouteFailure(NamedTuple):
@@ -47,16 +49,13 @@ def log_unsupported(question: str, decision: RouteDecision,
     자유 SPARQL 생성(ROADMAP 7번)이 정말 필요한지도 이 로그가 답한다 —
     유형이 몇 개로 수렴하면 템플릿 몇 개를 더 만드는 편이 낫다.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    record = {
+    logsink.append(path, {
         "logged_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "question": question,
         "nearest_template": decision.template,
         "evidence_span": decision.evidence_span,
         "source": decision.source,
-    }
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    })
 
 
 @dataclass

@@ -30,13 +30,15 @@ from pathlib import Path
 from rdflib import Graph, Literal
 
 import build_ontology as bo
+import logsink
+import paths
 from extractor.extract import Article
 from llm.extraction import NO_CLUSTER
 from llm.models import ExtractionResult
 from mapper import resolve as mapper
 from run_cq import PREFIXES
 
-REJECTED_LOG = Path("eval/rejected_events.jsonl")
+REJECTED_LOG = paths.EVAL_DIR / "rejected_events.jsonl"
 
 # 표기를 해석할 기대 클래스. 상위 클래스 하나로 훑는 이유: 추출기는 대상이
 # 요충지인지 항만인지 말하지 않는다(말하게 하면 그것도 LLM 의 판정이 된다).
@@ -150,8 +152,7 @@ def log_rejected(promotion: Promotion, path: Path = REJECTED_LOG) -> None:
     '추출기가 어디서 틀리는가'이고, E2 기각이 몰리면 그건 모델이 아니라
     프롬프트의 전파유형 설명을 고쳐야 한다는 신호다.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    record = {
+    logsink.append(path, {
         "logged_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "reason": promotion.rejected,
         "url": promotion.article.url,
@@ -161,9 +162,7 @@ def log_rejected(promotion: Promotion, path: Path = REJECTED_LOG) -> None:
         "alias": promotion.result.affected_entity_alias,
         "propagation_type": promotion.result.propagation_type,
         "evidence_span": promotion.result.evidence_span,
-    }
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    })
 
 
 def promote(g: Graph, article: Article, result: ExtractionResult, *,

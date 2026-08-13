@@ -967,10 +967,10 @@ pctc:PortCall a owl:Class ;
     rdfs:comment "Voyage-Port 사이 n항 관계의 구체화"@ko ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty pctc:sequenceOrder ],
+            owl:onProperty pctc:callsAt ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty pctc:callsAt ],
+            owl:onProperty pctc:sequenceOrder ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
             owl:onProperty pctc:partOfVoyage ],

@@ -33,6 +33,8 @@ from pathlib import Path
 
 from rdflib import Graph
 
+import logsink
+import paths
 from run_cq import PREFIXES
 
 # 개체 이름이 실릴 수 있는 자리. 클래스별로 분기하지 않고 전부 UNION 으로
@@ -47,7 +49,7 @@ _NAME_PREDICATES = [
     "pctc:clusterId",
 ]
 
-UNMATCHED_LOG = Path("eval/unmatched_alias.jsonl")
+UNMATCHED_LOG = paths.EVAL_DIR / "unmatched_alias.jsonl"
 
 _NORMALIZE_STRIP = re.compile(r"[\s\-_·]+")
 
@@ -126,14 +128,11 @@ def log_unmatched(result: ResolveResult, question: str = "",
     버리지 않는 이유: 이 로그가 온톨로지의 다음 확장 대상 목록이자
     커버리지 지표다. 조용히 실패하면 '영향 없음' 과 구분되지 않는다.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    record = {
+    logsink.append(path, {
         "logged_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "alias": result.alias,
         "expected_class": result.expected_class,
         "reason": result.reason,
         "candidates": result.candidates,
         "question": question,
-    }
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    })

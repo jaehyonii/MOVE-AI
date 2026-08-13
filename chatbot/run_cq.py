@@ -17,6 +17,8 @@ import sys
 
 from rdflib import Graph
 
+import paths
+
 PREFIXES = """
 PREFIX pctc: <http://example.org/pctc#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -178,7 +180,7 @@ def run(g: Graph, key: str) -> int:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="CQ 검증 실행기")
-    ap.add_argument("--ttl", default="pctc-ontology.ttl")
+    ap.add_argument("--ttl", default=str(paths.ONTOLOGY_TTL))
     ap.add_argument("--only", help="특정 쿼리 키만 실행")
     ap.add_argument("--list", action="store_true", help="쿼리 목록 출력")
     args = ap.parse_args()

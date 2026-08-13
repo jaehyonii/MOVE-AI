@@ -56,8 +56,12 @@ def _table(columns: list[str], rows: list[dict]) -> str:
     return "\n".join(out)
 
 
-def _note(text: str) -> str:
+def note_text(text: str) -> str:
     """템플릿 각주의 `{as_of}` 를 기준 시각으로 치환한다.
+
+    공개 함수인 이유: API 응답도 같은 각주를 실어야 하는데 치환을 각자
+    구현하면 표시가 갈라진다. 0건일 때 전제를 밝히는 문장이라, 갈라지면
+    한쪽 사용자만 '안전'으로 오독하게 된다.
 
     `str.format` 대신 replace 를 쓰는 이유: 각주 본문에 중괄호가 들어가는
     날 format 은 예외를 던지고, 각주 하나 때문에 답변 전체가 죽는다.
@@ -118,7 +122,7 @@ def render_answer(ans: Answer) -> str:
         # 아무 문제 없다'로 읽으면, 계산하지 않은 것(미발생 사건)을 계산해서
         # 없다고 답한 것으로 오해하게 된다.
         if tpl.note:
-            parts.append("_" + _note(tpl.note) + "_\n")
+            parts.append("_" + note_text(tpl.note) + "_\n")
         return "\n".join(parts)
 
     # 확신이 낮은 라우팅은 결과 위에 먼저 알린다. 표 아래에 각주로 달면
@@ -152,7 +156,7 @@ def render_answer(ans: Answer) -> str:
 
     # 템플릿이 선언한 전제(계산에 들어가지 않은 것)를 밝힌다.
     if tpl.note:
-        parts.append("_" + _note(tpl.note) + "_\n")
+        parts.append("_" + note_text(tpl.note) + "_\n")
 
     # E5 취지: 수치에 확정/추정 구분이 붙어 있는지 밝힌다.
     levels = sorted({str(r.get("certainty")) for r in ans.rows
