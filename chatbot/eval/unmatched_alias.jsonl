@@ -16,3 +16,5 @@
 {"logged_at": "2026-08-13T04:02:12+00:00", "alias": "파나마 운하", "expected_class": "Chokepoint", "reason": "일치하는 표기 없음", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
 {"logged_at": "2026-08-13T04:06:33+00:00", "alias": "파나마 운하", "expected_class": "Chokepoint", "reason": "일치하는 표기 없음", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
 {"logged_at": "2026-08-13T04:25:18+00:00", "alias": "파나마 운하", "expected_class": "Chokepoint", "reason": "일치하는 표기 없음", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-13T06:32:58+00:00", "alias": "", "expected_class": "Chokepoint", "reason": "라우터가 질문에서 표기를 뽑지 못함", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-13T06:33:17+00:00", "alias": "파나마 운하", "expected_class": "Chokepoint", "reason": "일치하는 표기 없음", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}

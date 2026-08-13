@@ -8,7 +8,21 @@
 <http://example.org/pctc> a owl:Ontology ;
     dct:title "PCTC 해상운송 교란 진단 온톨로지"@ko ;
     rdfs:comment "대응안 제시(Prescriptive) 범위는 의도적으로 제외한다. 탐지-진단까지가 서비스 경계."@ko ;
-    owl:versionInfo "0.2" .
+    owl:versionInfo "0.4" .
+
+pctc:ALERT_20260805_OPS a pctc:AlertLog,
+        pctc:EvidenceEntity ;
+    pctc:alertAcknowledged true ;
+    pctc:alertForEvent pctc:EVT_SUEZ_20260805 ;
+    pctc:alertSentAt "2026-08-05T08:30:00"^^xsd:dateTime ;
+    pctc:alertToUser pctc:USER_OPS_1 .
+
+pctc:ALERT_20260805_SALES a pctc:AlertLog,
+        pctc:EvidenceEntity ;
+    pctc:alertAcknowledged false ;
+    pctc:alertForEvent pctc:EVT_SUEZ_20260805 ;
+    pctc:alertSentAt "2026-08-05T08:30:00"^^xsd:dateTime ;
+    pctc:alertToUser pctc:USER_SALES_1 .
 
 pctc:ART_001 a pctc:EvidenceEntity,
         pctc:NewsArticle ;
@@ -24,32 +38,42 @@ pctc:ART_002 a pctc:EvidenceEntity,
     pctc:publishedBy pctc:SRC_REUTERS ;
     pctc:reportsEvent pctc:EVT_SUEZ_20260805 .
 
-pctc:CGO_0138_A a pctc:Cargo,
+pctc:ASSESS_0121_SUEZ a pctc:ExposureAssessment ;
+    pctc:actualDelayDays 4.75 ;
+    pctc:assessedAt "2026-04-18T09:00:00"^^xsd:dateTime ;
+    pctc:assessedEvent pctc:EVT_SUEZ_20260415 ;
+    pctc:assessedVoyage pctc:VOY_2026_0121 ;
+    pctc:assessmentOutcome "true_positive" ;
+    pctc:hasExposureLevel pctc:LevelConfirmed ;
+    pctc:predictedDelayDays 4.0 .
+
+pctc:ASSESS_0138_SUEZ a pctc:ExposureAssessment ;
+    pctc:assessedAt "2026-08-05T09:00:00"^^xsd:dateTime ;
+    pctc:assessedEvent pctc:EVT_SUEZ_20260805 ;
+    pctc:assessedVoyage pctc:VOY_2026_0138 ;
+    pctc:assessmentOutcome "pending" ;
+    pctc:hasExposureLevel pctc:LevelConfirmed ;
+    pctc:predictedDelayDays 3.0 .
+
+pctc:ASSESS_0142_SUEZ a pctc:ExposureAssessment ;
+    pctc:assessedAt "2026-08-05T09:00:00"^^xsd:dateTime ;
+    pctc:assessedEvent pctc:EVT_SUEZ_20260805 ;
+    pctc:assessedVoyage pctc:VOY_2026_0142 ;
+    pctc:assessmentOutcome "pending" ;
+    pctc:hasExposureLevel pctc:LevelMarginal ;
+    pctc:predictedDelayDays 1.5 .
+
+pctc:CGO_0142_B a pctc:Cargo,
         pctc:DemandEntity ;
     pctc:cargoType "완성차 - 전기차" ;
-    pctc:certaintyLevel "estimated" ;
-    pctc:destinedFor pctc:MKT_EU_NORTH ;
-    pctc:dischargedAt pctc:PC_0138_3 ;
-    pctc:estimatedUnits 3500 ;
-    pctc:loadedAt pctc:PC_0138_1 .
-
-pctc:CGO_0138_B a pctc:Cargo,
-        pctc:DemandEntity ;
-    pctc:cargoType "완성차 - 하이브리드" ;
     pctc:certaintyLevel "estimated" ;
     pctc:destinedFor pctc:MKT_EU_WEST ;
-    pctc:dischargedAt pctc:PC_0138_4 ;
-    pctc:estimatedUnits 1200 ;
-    pctc:loadedAt pctc:PC_0138_1 .
-
-pctc:CGO_0142_A a pctc:Cargo,
-        pctc:DemandEntity ;
-    pctc:cargoType "완성차 - 전기차" ;
-    pctc:certaintyLevel "estimated" ;
-    pctc:destinedFor pctc:MKT_EU_NORTH ;
-    pctc:dischargedAt pctc:PC_0142_3 ;
-    pctc:estimatedUnits 4200 ;
-    pctc:loadedAt pctc:PC_0142_1 .
+    pctc:dischargedAt pctc:PC_0142_4 ;
+    pctc:estimatedUnits 900 ;
+    pctc:hasCargoCategory pctc:ElectricVehicle ;
+    pctc:isDangerousGoods false ;
+    pctc:loadedAt pctc:PC_0142_1 ;
+    pctc:requiredArrivalDate "2026-09-02T00:00:00"^^xsd:dateTime .
 
 pctc:CLAUSE_16 a pctc:ContractClause,
         pctc:EvidenceEntity ;
@@ -172,6 +196,10 @@ pctc:CLAUSE_7C_WEATHER a pctc:ContractClause,
     pctc:clauseTitle "열거 사유 — 기상·항행 장애" ;
     pctc:coversEventClass pctc:WeatherDisruption .
 
+pctc:CombustionVehicle a owl:Class ;
+    rdfs:label "내연기관차"@ko ;
+    rdfs:subClassOf pctc:CargoCategory .
+
 pctc:HORMUZ a pctc:Chokepoint,
         pctc:GeoEntity,
         pctc:Strait ;
@@ -182,6 +210,92 @@ pctc:HORMUZ a pctc:Chokepoint,
         "Ормуски мореуз",
         "호르무즈" ;
     pctc:placeName "호르무즈 해협" .
+
+pctc:HighAndHeavy a owl:Class ;
+    rdfs:label "특수중량화물"@ko ;
+    rdfs:comment "건설장비, 농기계 등. 램프 하중 제약을 받는다"@ko ;
+    rdfs:subClassOf pctc:CargoCategory .
+
+pctc:ING_GDELT_0805 a pctc:EvidenceEntity,
+        pctc:IngestionLog ;
+    pctc:ingestedAt "2026-08-05T06:15:00"^^xsd:dateTime ;
+    pctc:ingestedFrom pctc:SRC_GDELT ;
+    pctc:recordCount 412 .
+
+pctc:LOT_0121_A1 a pctc:BookingLot,
+        pctc:DemandEntity ;
+    pctc:bookedBy pctc:CUST_ALPHA ;
+    pctc:coversCargo pctc:CGO_0121_A ;
+    pctc:lotId "L-0121-A1" ;
+    pctc:lotUnits 3900 .
+
+pctc:LOT_0138_A1 a pctc:BookingLot,
+        pctc:DemandEntity ;
+    pctc:bookedBy pctc:CUST_ALPHA ;
+    pctc:coversCargo pctc:CGO_0138_A ;
+    pctc:lotId "L-0138-A1" ;
+    pctc:lotUnits 2400 .
+
+pctc:LOT_0138_A2 a pctc:BookingLot,
+        pctc:DemandEntity ;
+    pctc:bookedBy pctc:CUST_BETA ;
+    pctc:coversCargo pctc:CGO_0138_A ;
+    pctc:lotId "L-0138-A2" ;
+    pctc:lotUnits 1100 .
+
+pctc:LOT_0138_B1 a pctc:BookingLot,
+        pctc:DemandEntity ;
+    pctc:bookedBy pctc:CUST_BETA ;
+    pctc:coversCargo pctc:CGO_0138_B ;
+    pctc:lotId "L-0138-B1" ;
+    pctc:lotUnits 1200 .
+
+pctc:LOT_0142_A1 a pctc:BookingLot,
+        pctc:DemandEntity ;
+    pctc:bookedBy pctc:CUST_ALPHA ;
+    pctc:coversCargo pctc:CGO_0142_A ;
+    pctc:lotId "L-0142-A1" ;
+    pctc:lotUnits 4200 .
+
+pctc:LevelProbable a pctc:ExposureLevel ;
+    rdfs:label "가능 노출"@ko ;
+    rdfs:comment "허용오차 범위 내에서 겹침"@ko .
+
+pctc:NOTI_0121_ALPHA a pctc:EvidenceEntity,
+        pctc:Notification ;
+    pctc:approvedBy "ops.manager" ;
+    pctc:coversVoyage pctc:VOY_2026_0121 ;
+    pctc:draftedAt "2026-04-18T10:00:00"^^xsd:dateTime ;
+    pctc:notificationStatus "sent" ;
+    pctc:notifiedCustomer pctc:CUST_ALPHA ;
+    pctc:notifiesAbout pctc:EVT_SUEZ_20260415 ;
+    pctc:sentAt "2026-04-18T15:30:00"^^xsd:dateTime .
+
+pctc:NOTI_0138_ALPHA a pctc:EvidenceEntity,
+        pctc:Notification ;
+    pctc:coversVoyage pctc:VOY_2026_0138 ;
+    pctc:draftedAt "2026-08-05T10:15:00"^^xsd:dateTime ;
+    pctc:notificationStatus "pending_approval" ;
+    pctc:notifiedCustomer pctc:CUST_ALPHA ;
+    pctc:notifiesAbout pctc:EVT_SUEZ_20260805 .
+
+pctc:PC_0121_2 a pctc:OperationEntity,
+        pctc:PortCall ;
+    pctc:actualEta "2026-04-17T02:00:00"^^xsd:dateTime ;
+    pctc:actualEtd "2026-04-21T09:00:00"^^xsd:dateTime ;
+    pctc:callsAt pctc:PORT_SGSIN ;
+    pctc:partOfVoyage pctc:VOY_2026_0121 ;
+    pctc:plannedEta "2026-04-16T12:00:00"^^xsd:dateTime ;
+    pctc:plannedEtd "2026-04-20T08:00:00"^^xsd:dateTime ;
+    pctc:sequenceOrder 2 .
+
+pctc:PC_0121_4 a pctc:OperationEntity,
+        pctc:PortCall ;
+    pctc:actualEta "2026-05-19T06:00:00"^^xsd:dateTime ;
+    pctc:callsAt pctc:PORT_BEZEE ;
+    pctc:partOfVoyage pctc:VOY_2026_0121 ;
+    pctc:plannedEta "2026-05-14T12:00:00"^^xsd:dateTime ;
+    pctc:sequenceOrder 4 .
 
 pctc:PC_0138_2 a pctc:OperationEntity,
         pctc:PortCall ;
@@ -199,16 +313,29 @@ pctc:PC_0142_2 a pctc:OperationEntity,
     pctc:plannedEtd "2026-08-01T20:00:00"^^xsd:dateTime ;
     pctc:sequenceOrder 2 .
 
-pctc:PC_0142_4 a pctc:OperationEntity,
-        pctc:PortCall ;
-    pctc:callsAt pctc:PORT_BEZEE ;
-    pctc:partOfVoyage pctc:VOY_2026_0142 ;
-    pctc:plannedEta "2026-08-28T18:00:00"^^xsd:dateTime ;
-    pctc:sequenceOrder 4 .
+pctc:POS_GLV002_0805 a pctc:OperationEntity,
+        pctc:VesselPosition ;
+    pctc:positionLat 12.4 ;
+    pctc:positionLon 51.2 ;
+    pctc:positionOf pctc:VSL_GLV002 ;
+    pctc:positionTime "2026-08-05T06:00:00"^^xsd:dateTime ;
+    pctc:speedKnots 16.2 .
 
 pctc:Plant a owl:Class ;
     rdfs:label "생산공장"@ko ;
     rdfs:subClassOf pctc:DemandPoint .
+
+pctc:RCP_ALPHA_1 a pctc:DemandEntity,
+        pctc:Recipient ;
+    pctc:recipientEmail "logistics@alpha.example" ;
+    pctc:recipientName "J. Muller" ;
+    pctc:worksFor pctc:CUST_ALPHA .
+
+pctc:RCP_BETA_1 a pctc:DemandEntity,
+        pctc:Recipient ;
+    pctc:recipientEmail "ops@beta.example" ;
+    pctc:recipientName "S. Peeters" ;
+    pctc:worksFor pctc:CUST_BETA .
 
 pctc:RED_SEA a pctc:GeoEntity,
         pctc:SeaArea ;
@@ -220,6 +347,63 @@ pctc:RED_SEA a pctc:GeoEntity,
         "홍해" ;
     pctc:placeName "홍해" .
 
+pctc:REG_ECA_SULFUR a pctc:Regulation ;
+    pctc:appliesInZone pctc:ZONE_NORTH_SEA_ECA ;
+    pctc:effectiveFrom "2015-01-01T00:00:00"^^xsd:dateTime ;
+    pctc:regulationName "ECA 황함유량 0.1% 규제" ;
+    pctc:regulationScope "ECA 내 운항 시 저유황유 사용 의무" .
+
+pctc:REG_EU_ETS_2026 a pctc:Regulation ;
+    pctc:appliesInZone pctc:ZONE_EU_ETS ;
+    pctc:effectiveFrom "2026-01-01T00:00:00"^^xsd:dateTime ;
+    pctc:regulationName "EU ETS 해운 부문 확대" ;
+    pctc:regulationScope "EU 기항 항차의 배출량 100% 적용" .
+
+pctc:SLOT_DEBRV_0814 a pctc:BerthSlot,
+        pctc:NetworkEntity ;
+    pctc:slotAtTerminal pctc:TERM_DEBRV_CT1 ;
+    pctc:slotAvailable false ;
+    pctc:slotEnd "2026-08-16T20:00:00"^^xsd:dateTime ;
+    pctc:slotStart "2026-08-14T08:00:00"^^xsd:dateTime .
+
+pctc:SLOT_DEBRV_0817 a pctc:BerthSlot,
+        pctc:NetworkEntity ;
+    pctc:slotAtTerminal pctc:TERM_DEBRV_CT1 ;
+    pctc:slotAvailable true ;
+    pctc:slotEnd "2026-08-19T20:00:00"^^xsd:dateTime ;
+    pctc:slotStart "2026-08-17T08:00:00"^^xsd:dateTime .
+
+pctc:SNAP_20260804 a pctc:DailySnapshot ;
+    pctc:snapshotDate "2026-08-04T00:00:00"^^xsd:dateTime ;
+    pctc:snapshotExposedUnits 0 ;
+    pctc:snapshotExposedVoyages 0 .
+
+pctc:SNAP_20260805 a pctc:DailySnapshot ;
+    pctc:snapshotDate "2026-08-05T00:00:00"^^xsd:dateTime ;
+    pctc:snapshotExposedUnits 4700 ;
+    pctc:snapshotExposedVoyages 1 .
+
+pctc:SRC_AIS a pctc:DataSource,
+        pctc:EvidenceEntity ;
+    pctc:dataSourceName "AISHub 공개 피드" ;
+    pctc:lastUpdatedAt "2026-08-05T05:00:00"^^xsd:dateTime ;
+    pctc:sourceReliability "medium" .
+
+pctc:SRC_LOCODE a pctc:DataSource,
+        pctc:EvidenceEntity ;
+    pctc:dataSourceName "UN/LOCODE" ;
+    pctc:lastUpdatedAt "2026-07-01T00:00:00"^^xsd:dateTime ;
+    pctc:sourceReliability "high" .
+
+pctc:SUB_OPS_SUEZ a pctc:Subscription ;
+    pctc:subscriber pctc:USER_OPS_1 ;
+    pctc:subscribesToChokepoint pctc:MALACCA,
+        pctc:SUEZ .
+
+pctc:SUB_SALES_ALPHA a pctc:Subscription ;
+    pctc:subscriber pctc:USER_SALES_1 ;
+    pctc:subscribesToCustomer pctc:CUST_ALPHA .
+
 pctc:ShippingSystemCrisis a pctc:PropagationType ;
     rdfs:label "해운운송체계위기"@ko ;
     rdfs:comment "선복/항만 처리능력/운임 등 운송체계 제약이 다수 흐름에 영향을 주는 위기"@ko .
@@ -228,10 +412,152 @@ pctc:SourceCrisis a pctc:PropagationType ;
     rdfs:label "공급원위기"@ko ;
     rdfs:comment "수출국 규제/분쟁 등으로 공급 가능량이 감소하는 위기. 완성차 PCTC 서비스에서는 범위 밖에 가깝다"@ko .
 
+pctc:StatusCancelled a pctc:VoyageStatus ;
+    rdfs:label "취소"@ko ;
+    rdfs:comment "운항 취소"@ko .
+
+pctc:StatusPlanned a pctc:VoyageStatus ;
+    rdfs:label "계획"@ko ;
+    rdfs:comment "출항 전"@ko .
+
+pctc:TERM_BEZEE_CT1 a pctc:NetworkEntity,
+        pctc:Terminal ;
+    pctc:belongsToPort pctc:PORT_BEZEE ;
+    pctc:berthCount 3 ;
+    pctc:roroRampCount 2 ;
+    pctc:terminalName "Zeebrugge Car Terminal" ;
+    pctc:yardCapacityUnits 120000 .
+
+pctc:THR_DEFAULT a pctc:AlertThreshold ;
+    pctc:thresholdName "기본 임계치" ;
+    pctc:thresholdUnits 3000 ;
+    pctc:thresholdVoyages 1 .
+
+pctc:UNMATCH_001 a pctc:EvidenceEntity,
+        pctc:UnmatchedTerm ;
+    pctc:firstSeenAt "2026-08-05T07:00:00"^^xsd:dateTime ;
+    pctc:occurrenceCount 7 ;
+    pctc:unmatchedText "Port Said" .
+
+pctc:UNMATCH_002 a pctc:EvidenceEntity,
+        pctc:UnmatchedTerm ;
+    pctc:firstSeenAt "2026-08-05T09:20:00"^^xsd:dateTime ;
+    pctc:occurrenceCount 3 ;
+    pctc:unmatchedText "Ain Sokhna" .
+
+pctc:UNMATCH_003 a pctc:EvidenceEntity,
+        pctc:UnmatchedTerm ;
+    pctc:firstSeenAt "2026-08-04T14:00:00"^^xsd:dateTime ;
+    pctc:occurrenceCount 2 ;
+    pctc:unmatchedText "제벨알리" .
+
+pctc:UsedVehicle a owl:Class ;
+    rdfs:label "중고차"@ko ;
+    rdfs:subClassOf pctc:CargoCategory .
+
+pctc:VSL_GLV003 a pctc:OperationEntity,
+        pctc:PCTC,
+        pctc:Vessel ;
+    pctc:airDraft 52.0 ;
+    pctc:beam 38.0 ;
+    pctc:buildYear 2024 ;
+    pctc:ceuCapacity 9100 ;
+    pctc:ciiRating "A" ;
+    pctc:designDraft 14.8 ;
+    pctc:eexiCompliant true ;
+    pctc:imoNumber "9876545" ;
+    pctc:loa 228.0 ;
+    pctc:rampCapacityTons 320.0 ;
+    pctc:vesselName "ORION VOYAGER" .
+
+pctc:actualArrival a owl:DatatypeProperty ;
+    rdfs:label "실제 최종 도착"@ko ;
+    rdfs:domain pctc:Voyage ;
+    rdfs:range xsd:dateTime .
+
+pctc:actualDelayDays a owl:DatatypeProperty ;
+    rdfs:label "실제 지연일"@ko ;
+    rdfs:comment "사후 기입. I7 오차 분포 산출의 근거"@ko ;
+    rdfs:domain pctc:ExposureAssessment ;
+    rdfs:range xsd:decimal .
+
+pctc:actualDeparture a owl:DatatypeProperty ;
+    rdfs:label "실제 출항"@ko ;
+    rdfs:domain pctc:Voyage ;
+    rdfs:range xsd:dateTime .
+
+pctc:actualEta a owl:DatatypeProperty ;
+    rdfs:label "실제 입항"@ko ;
+    rdfs:domain pctc:PortCall ;
+    rdfs:range xsd:dateTime .
+
+pctc:actualEtd a owl:DatatypeProperty ;
+    rdfs:label "실제 출항"@ko ;
+    rdfs:domain pctc:PortCall ;
+    rdfs:range xsd:dateTime .
+
 pctc:affects a owl:ObjectProperty ;
     rdfs:label "영향 대상"@ko ;
     rdfs:domain pctc:DisruptionEvent ;
     rdfs:range pctc:GeoEntity .
+
+pctc:airDraft a owl:DatatypeProperty ;
+    rdfs:label "수면상 높이(m)"@ko ;
+    rdfs:domain pctc:Vessel ;
+    rdfs:range xsd:decimal .
+
+pctc:alertAcknowledged a owl:DatatypeProperty ;
+    rdfs:label "확인 여부"@ko ;
+    rdfs:domain pctc:AlertLog ;
+    rdfs:range xsd:boolean .
+
+pctc:alertForEvent a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "알림 사건"@ko ;
+    rdfs:domain pctc:AlertLog ;
+    rdfs:range pctc:DisruptionEvent .
+
+pctc:alertSentAt a owl:DatatypeProperty ;
+    rdfs:label "알림 발송 시각"@ko ;
+    rdfs:domain pctc:AlertLog ;
+    rdfs:range xsd:dateTime .
+
+pctc:alertToUser a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "알림 수신자"@ko ;
+    rdfs:domain pctc:AlertLog ;
+    rdfs:range pctc:SystemUser .
+
+pctc:appliesInZone a owl:ObjectProperty ;
+    rdfs:label "적용 권역"@ko ;
+    rdfs:domain pctc:Regulation ;
+    rdfs:range pctc:RegulatoryZone .
+
+pctc:approvedBy a owl:DatatypeProperty ;
+    rdfs:label "승인자"@ko ;
+    rdfs:domain pctc:Notification ;
+    rdfs:range xsd:string .
+
+pctc:assessedAt a owl:DatatypeProperty ;
+    rdfs:label "판정 시각"@ko ;
+    rdfs:domain pctc:ExposureAssessment ;
+    rdfs:range xsd:dateTime .
+
+pctc:assessmentOutcome a owl:DatatypeProperty ;
+    rdfs:label "판정 결과"@ko ;
+    rdfs:comment "true_positive | false_positive | false_negative | pending"@ko ;
+    rdfs:domain pctc:ExposureAssessment ;
+    rdfs:range xsd:string .
+
+pctc:avgDwellHours a owl:DatatypeProperty ;
+    rdfs:label "평균 체류시간"@ko ;
+    rdfs:domain pctc:Port ;
+    rdfs:range xsd:decimal .
+
+pctc:beam a owl:DatatypeProperty ;
+    rdfs:label "선폭(m)"@ko ;
+    rdfs:domain pctc:Vessel ;
+    rdfs:range xsd:decimal .
 
 pctc:belongsToCluster a owl:FunctionalProperty,
         owl:ObjectProperty ;
@@ -243,6 +569,22 @@ pctc:belongsToLane a owl:ObjectProperty ;
     rdfs:label "소속 트레이드레인"@ko ;
     rdfs:domain pctc:Route ;
     rdfs:range pctc:TradeLane .
+
+pctc:berthCount a owl:DatatypeProperty ;
+    rdfs:label "선석 수"@ko ;
+    rdfs:domain pctc:Terminal ;
+    rdfs:range xsd:integer .
+
+pctc:berthWindowIntervalDays a owl:DatatypeProperty ;
+    rdfs:label "선석 슬롯 간격(일)"@ko ;
+    rdfs:comment "RoRo 램프 슬롯을 놓치면 다음 슬롯까지 대기한다. PoC 에서는 항만별 평균 상수"@ko ;
+    rdfs:domain pctc:Port ;
+    rdfs:range xsd:integer .
+
+pctc:buildYear a owl:DatatypeProperty ;
+    rdfs:label "건조년도"@ko ;
+    rdfs:domain pctc:Vessel ;
+    rdfs:range xsd:integer .
 
 pctc:cargoType a owl:DatatypeProperty ;
     rdfs:label "화물 유형"@ko ;
@@ -258,6 +600,12 @@ pctc:ceuCapacity a owl:DatatypeProperty ;
     rdfs:label "적재 능력(CEU)"@ko ;
     rdfs:domain pctc:Vessel ;
     rdfs:range xsd:integer .
+
+pctc:ciiRating a owl:DatatypeProperty ;
+    rdfs:label "CII 등급"@ko ;
+    rdfs:comment "A~E. IMO 탄소집약도 지표"@ko ;
+    rdfs:domain pctc:Vessel ;
+    rdfs:range xsd:string .
 
 pctc:clauseEffect a owl:DatatypeProperty ;
     rdfs:label "계약상 효과"@ko ;
@@ -309,6 +657,42 @@ pctc:coversEventClass a owl:ObjectProperty ;
     rdfs:comment "조항이 어느 사건 '유형'을 열거하는가. range 를 두지 않는 이유: 값이 개체가 아니라 클래스다(OWL 2 punning). rdflib 은 추론기 없이도 `?event a ?type . ?clause coversEventClass ?type` 을 그대로 매칭하므로, 유형 매핑을 문자열 비교로 흉내낼 필요가 없다"@ko ;
     rdfs:domain pctc:ContractClause .
 
+pctc:coversVoyage a owl:ObjectProperty ;
+    rdfs:label "통지 대상 항차"@ko ;
+    rdfs:domain pctc:Notification ;
+    rdfs:range pctc:Voyage .
+
+pctc:cpMaxAirDraft a owl:DatatypeProperty ;
+    rdfs:label "통항 최대 높이(m)"@ko ;
+    rdfs:domain pctc:Chokepoint ;
+    rdfs:range xsd:decimal .
+
+pctc:cpMaxBeam a owl:DatatypeProperty ;
+    rdfs:label "통항 최대 선폭(m)"@ko ;
+    rdfs:domain pctc:Chokepoint ;
+    rdfs:range xsd:decimal .
+
+pctc:cpMaxDraft a owl:DatatypeProperty ;
+    rdfs:label "통항 최대 흘수(m)"@ko ;
+    rdfs:domain pctc:Chokepoint ;
+    rdfs:range xsd:decimal .
+
+pctc:customerCode a owl:DatatypeProperty,
+        owl:FunctionalProperty ;
+    rdfs:label "고객사 코드"@ko ;
+    rdfs:domain pctc:Customer ;
+    rdfs:range xsd:string .
+
+pctc:customerName a owl:DatatypeProperty ;
+    rdfs:label "고객사명"@ko ;
+    rdfs:domain pctc:Customer ;
+    rdfs:range xsd:string .
+
+pctc:dataSourceName a owl:DatatypeProperty ;
+    rdfs:label "소스명"@ko ;
+    rdfs:domain pctc:DataSource ;
+    rdfs:range xsd:string .
+
 pctc:departureDate a owl:DatatypeProperty ;
     rdfs:label "출항일"@ko ;
     rdfs:domain pctc:Voyage ;
@@ -332,6 +716,42 @@ pctc:dischargedAt a owl:FunctionalProperty,
     rdfs:domain pctc:Cargo ;
     rdfs:range pctc:PortCall .
 
+pctc:draftedAt a owl:DatatypeProperty ;
+    rdfs:label "초안 생성 시각"@ko ;
+    rdfs:domain pctc:Notification ;
+    rdfs:range xsd:dateTime .
+
+pctc:durationBaseDays a owl:DatatypeProperty ;
+    rdfs:label "기준 지속일"@ko ;
+    rdfs:domain pctc:DisruptionEvent ;
+    rdfs:range xsd:integer .
+
+pctc:durationBasis a owl:DatatypeProperty ;
+    rdfs:label "지속기간 근거"@ko ;
+    rdfs:comment "authority_notice | historical_median | estimated"@ko ;
+    rdfs:domain pctc:DisruptionEvent ;
+    rdfs:range xsd:string .
+
+pctc:durationOptimisticDays a owl:DatatypeProperty ;
+    rdfs:label "낙관 지속일"@ko ;
+    rdfs:domain pctc:DisruptionEvent ;
+    rdfs:range xsd:integer .
+
+pctc:durationPessimisticDays a owl:DatatypeProperty ;
+    rdfs:label "비관 지속일"@ko ;
+    rdfs:domain pctc:DisruptionEvent ;
+    rdfs:range xsd:integer .
+
+pctc:eexiCompliant a owl:DatatypeProperty ;
+    rdfs:label "EEXI 준수"@ko ;
+    rdfs:domain pctc:Vessel ;
+    rdfs:range xsd:boolean .
+
+pctc:effectiveFrom a owl:DatatypeProperty ;
+    rdfs:label "발효일"@ko ;
+    rdfs:domain pctc:Regulation ;
+    rdfs:range xsd:dateTime .
+
 pctc:estimatedUnits a owl:DatatypeProperty ;
     rdfs:label "추정 대수"@ko ;
     rdfs:domain pctc:Cargo ;
@@ -353,10 +773,27 @@ pctc:eventStatus a owl:DatatypeProperty ;
     rdfs:domain pctc:DisruptionEvent ;
     rdfs:range xsd:string .
 
+pctc:firstSeenAt a owl:DatatypeProperty ;
+    rdfs:label "최초 관측"@ko ;
+    rdfs:domain pctc:UnmatchedTerm ;
+    rdfs:range xsd:dateTime .
+
 pctc:hasAlias a owl:DatatypeProperty ;
     rdfs:label "표기 변형"@ko ;
     rdfs:comment "뉴스 표기 변형 매칭용. 검색어 도출의 원천이기도 하다. domain 을 두지 않는 이유: 표기 변형은 지리 개체만의 속성이 아니다. 사건도 '부산항 파업'처럼 축약형으로 불리며, domain 을 GeoEntity 로 두면 그런 사건이 GeoEntity 로 추론되어 버린다(OWL 의 domain 은 제약이 아니라 추론 공리다)"@ko ;
     rdfs:range xsd:string .
+
+pctc:hasCargoCategory a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "화물 범주"@ko ;
+    rdfs:domain pctc:Cargo ;
+    rdfs:range pctc:CargoCategory .
+
+pctc:hasExposureLevel a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "노출 등급"@ko ;
+    rdfs:domain pctc:ExposureAssessment ;
+    rdfs:range pctc:ExposureLevel .
 
 pctc:hasLocode a owl:DatatypeProperty,
         owl:FunctionalProperty ;
@@ -375,6 +812,12 @@ pctc:hasPropagationType a owl:ObjectProperty ;
     rdfs:comment "CrisisCluster 에 주로 부여한다"@ko ;
     rdfs:range pctc:PropagationType .
 
+pctc:hasVoyageStatus a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "항차 상태"@ko ;
+    rdfs:domain pctc:Voyage ;
+    rdfs:range pctc:VoyageStatus .
+
 pctc:headline a owl:DatatypeProperty ;
     rdfs:label "표제"@ko ;
     rdfs:domain pctc:NewsArticle ;
@@ -388,6 +831,27 @@ pctc:imoNumber a owl:DatatypeProperty,
     rdfs:domain pctc:Vessel ;
     rdfs:range xsd:string .
 
+pctc:ingestedAt a owl:DatatypeProperty ;
+    rdfs:label "수집 시각"@ko ;
+    rdfs:domain pctc:IngestionLog ;
+    rdfs:range xsd:dateTime .
+
+pctc:ingestedFrom a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "수집원"@ko ;
+    rdfs:domain pctc:IngestionLog ;
+    rdfs:range pctc:DataSource .
+
+pctc:isDangerousGoods a owl:DatatypeProperty ;
+    rdfs:label "위험물 신고 대상"@ko ;
+    rdfs:domain pctc:Cargo ;
+    rdfs:range xsd:boolean .
+
+pctc:lastUpdatedAt a owl:DatatypeProperty ;
+    rdfs:label "최종 갱신"@ko ;
+    rdfs:domain pctc:DataSource ;
+    rdfs:range xsd:dateTime .
+
 pctc:legDistanceNm a owl:DatatypeProperty ;
     rdfs:label "구간 거리(해리)"@ko ;
     rdfs:domain pctc:RouteLeg ;
@@ -398,6 +862,11 @@ pctc:lifecycleState a owl:DatatypeProperty ;
     rdfs:comment "emerging | active | de-escalating | resolved"@ko ;
     rdfs:domain pctc:CrisisCluster ;
     rdfs:range xsd:string .
+
+pctc:loa a owl:DatatypeProperty ;
+    rdfs:label "전장(m)"@ko ;
+    rdfs:domain pctc:Vessel ;
+    rdfs:range xsd:decimal .
 
 pctc:loadedAt a owl:FunctionalProperty,
         owl:ObjectProperty ;
@@ -410,10 +879,44 @@ pctc:locatedIn a owl:ObjectProperty ;
     rdfs:domain pctc:GeoEntity ;
     rdfs:range pctc:Country .
 
+pctc:lotId a owl:DatatypeProperty,
+        owl:FunctionalProperty ;
+    rdfs:label "선적 건 번호"@ko ;
+    rdfs:domain pctc:BookingLot ;
+    rdfs:range xsd:string .
+
+pctc:lotUnits a owl:DatatypeProperty ;
+    rdfs:label "선적 대수"@ko ;
+    rdfs:domain pctc:BookingLot ;
+    rdfs:range xsd:integer .
+
 pctc:maxDraft a owl:DatatypeProperty ;
     rdfs:label "최대 허용 흘수"@ko ;
     rdfs:domain pctc:Port ;
     rdfs:range xsd:decimal .
+
+pctc:notificationStatus a owl:DatatypeProperty ;
+    rdfs:label "통지 상태"@ko ;
+    rdfs:comment "draft | pending_approval | approved | sent | cancelled"@ko ;
+    rdfs:domain pctc:Notification ;
+    rdfs:range xsd:string .
+
+pctc:notifiedCustomer a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "통지 대상"@ko ;
+    rdfs:domain pctc:Notification ;
+    rdfs:range pctc:Customer .
+
+pctc:notifiesAbout a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "통지 사건"@ko ;
+    rdfs:domain pctc:Notification ;
+    rdfs:range pctc:DisruptionEvent .
+
+pctc:occurrenceCount a owl:DatatypeProperty ;
+    rdfs:label "출현 횟수"@ko ;
+    rdfs:domain pctc:UnmatchedTerm ;
+    rdfs:range xsd:integer .
 
 pctc:placeName a owl:DatatypeProperty ;
     rdfs:label "지명"@ko ;
@@ -440,6 +943,26 @@ pctc:plannedEtd a owl:DatatypeProperty ;
     rdfs:domain pctc:PortCall ;
     rdfs:range xsd:dateTime .
 
+pctc:positionLat a owl:DatatypeProperty ;
+    rdfs:label "위도"@ko ;
+    rdfs:domain pctc:VesselPosition ;
+    rdfs:range xsd:decimal .
+
+pctc:positionLon a owl:DatatypeProperty ;
+    rdfs:label "경도"@ko ;
+    rdfs:domain pctc:VesselPosition ;
+    rdfs:range xsd:decimal .
+
+pctc:positionTime a owl:DatatypeProperty ;
+    rdfs:label "측정 시각"@ko ;
+    rdfs:domain pctc:VesselPosition ;
+    rdfs:range xsd:dateTime .
+
+pctc:predictedDelayDays a owl:DatatypeProperty ;
+    rdfs:label "예측 지연일"@ko ;
+    rdfs:domain pctc:ExposureAssessment ;
+    rdfs:range xsd:decimal .
+
 pctc:publishedAt a owl:DatatypeProperty ;
     rdfs:label "게재 시각"@ko ;
     rdfs:domain pctc:NewsArticle ;
@@ -451,6 +974,42 @@ pctc:publishedBy a owl:FunctionalProperty,
     rdfs:domain pctc:NewsArticle ;
     rdfs:range pctc:Source .
 
+pctc:rampCapacityTons a owl:DatatypeProperty ;
+    rdfs:label "램프 하중(톤)"@ko ;
+    rdfs:domain pctc:Vessel ;
+    rdfs:range xsd:decimal .
+
+pctc:recipientEmail a owl:DatatypeProperty ;
+    rdfs:label "수신 이메일"@ko ;
+    rdfs:domain pctc:Recipient ;
+    rdfs:range xsd:string .
+
+pctc:recipientName a owl:DatatypeProperty ;
+    rdfs:label "수신자명"@ko ;
+    rdfs:domain pctc:Recipient ;
+    rdfs:range xsd:string .
+
+pctc:recordCount a owl:DatatypeProperty ;
+    rdfs:label "수집 건수"@ko ;
+    rdfs:domain pctc:IngestionLog ;
+    rdfs:range xsd:integer .
+
+pctc:regulationFromEvent a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "근거 사건"@ko ;
+    rdfs:domain pctc:Regulation ;
+    rdfs:range pctc:DisruptionEvent .
+
+pctc:regulationName a owl:DatatypeProperty ;
+    rdfs:label "규제명"@ko ;
+    rdfs:domain pctc:Regulation ;
+    rdfs:range xsd:string .
+
+pctc:regulationScope a owl:DatatypeProperty ;
+    rdfs:label "적용 범위"@ko ;
+    rdfs:domain pctc:Regulation ;
+    rdfs:range xsd:string .
+
 pctc:relatedChokepoint a owl:ObjectProperty ;
     rdfs:label "관련 요충지"@ko ;
     rdfs:domain pctc:CrisisCluster ;
@@ -461,15 +1020,135 @@ pctc:reportsEvent a owl:ObjectProperty ;
     rdfs:domain pctc:NewsArticle ;
     rdfs:range pctc:DisruptionEvent .
 
+pctc:requiredArrivalDate a owl:DatatypeProperty ;
+    rdfs:label "요구 도착일"@ko ;
+    rdfs:comment "M6 여유(버퍼) 계산의 근거. 같은 3일 지연도 화물마다 심각도가 다르다"@ko ;
+    rdfs:domain pctc:Cargo ;
+    rdfs:range xsd:dateTime .
+
+pctc:resolvedTo a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "매칭 결과"@ko ;
+    rdfs:comment "사후 수동 매핑 시 채워진다. 비어 있으면 미해결"@ko ;
+    rdfs:domain pctc:UnmatchedTerm ;
+    rdfs:range pctc:GeoEntity .
+
+pctc:restrictsCategory a owl:ObjectProperty ;
+    rdfs:label "취급 제한 범주"@ko ;
+    rdfs:comment "이 항만이 취급을 제한하는 화물 범주. M2 의 제약 판정 근거"@ko ;
+    rdfs:domain pctc:Port ;
+    rdfs:range pctc:CargoCategory .
+
+pctc:roroRampCount a owl:DatatypeProperty ;
+    rdfs:label "RoRo 램프 수"@ko ;
+    rdfs:domain pctc:Terminal ;
+    rdfs:range xsd:integer .
+
+pctc:sanctionAppliesTo a owl:ObjectProperty ;
+    rdfs:label "제재 대상 개체"@ko ;
+    rdfs:domain pctc:SanctionedEntity ;
+    rdfs:range pctc:GeoEntity .
+
+pctc:sanctionEffectiveFrom a owl:DatatypeProperty ;
+    rdfs:label "제재 발효일"@ko ;
+    rdfs:domain pctc:SanctionedEntity ;
+    rdfs:range xsd:dateTime .
+
+pctc:sanctionListName a owl:DatatypeProperty ;
+    rdfs:label "제재 목록명"@ko ;
+    rdfs:domain pctc:SanctionedEntity ;
+    rdfs:range xsd:string .
+
+pctc:sentAt a owl:DatatypeProperty ;
+    rdfs:label "발송 시각"@ko ;
+    rdfs:domain pctc:Notification ;
+    rdfs:range xsd:dateTime .
+
+pctc:slotAtTerminal a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "슬롯 터미널"@ko ;
+    rdfs:domain pctc:BerthSlot ;
+    rdfs:range pctc:Terminal .
+
+pctc:slotAvailable a owl:DatatypeProperty ;
+    rdfs:label "슬롯 가용"@ko ;
+    rdfs:domain pctc:BerthSlot ;
+    rdfs:range xsd:boolean .
+
+pctc:slotEnd a owl:DatatypeProperty ;
+    rdfs:label "슬롯 종료"@ko ;
+    rdfs:domain pctc:BerthSlot ;
+    rdfs:range xsd:dateTime .
+
+pctc:slotStart a owl:DatatypeProperty ;
+    rdfs:label "슬롯 시작"@ko ;
+    rdfs:domain pctc:BerthSlot ;
+    rdfs:range xsd:dateTime .
+
+pctc:snapshotDate a owl:DatatypeProperty ;
+    rdfs:label "스냅샷 일자"@ko ;
+    rdfs:domain pctc:DailySnapshot ;
+    rdfs:range xsd:dateTime .
+
+pctc:snapshotExposedUnits a owl:DatatypeProperty ;
+    rdfs:label "노출 대수"@ko ;
+    rdfs:domain pctc:DailySnapshot ;
+    rdfs:range xsd:integer .
+
+pctc:snapshotExposedVoyages a owl:DatatypeProperty ;
+    rdfs:label "노출 항차 수"@ko ;
+    rdfs:domain pctc:DailySnapshot ;
+    rdfs:range xsd:integer .
+
 pctc:sourceName a owl:DatatypeProperty ;
     rdfs:label "출처명"@ko ;
     rdfs:domain pctc:Source ;
+    rdfs:range xsd:string .
+
+pctc:sourceReliability a owl:DatatypeProperty ;
+    rdfs:label "소스 신뢰도"@ko ;
+    rdfs:domain pctc:DataSource ;
     rdfs:range xsd:string .
 
 pctc:sourceTier a owl:DatatypeProperty ;
     rdfs:label "출처 신뢰 등급"@ko ;
     rdfs:comment "1=1차 출처(운하청/항만청/IMO), 2=주요 통신사, 3=일반 매체"@ko ;
     rdfs:domain pctc:Source ;
+    rdfs:range xsd:integer .
+
+pctc:speedKnots a owl:DatatypeProperty ;
+    rdfs:label "선속(노트)"@ko ;
+    rdfs:domain pctc:VesselPosition ;
+    rdfs:range xsd:decimal .
+
+pctc:subscribesToChokepoint a owl:ObjectProperty ;
+    rdfs:label "구독 요충지"@ko ;
+    rdfs:domain pctc:Subscription ;
+    rdfs:range pctc:Chokepoint .
+
+pctc:subscribesToCustomer a owl:ObjectProperty ;
+    rdfs:label "구독 고객사"@ko ;
+    rdfs:domain pctc:Subscription ;
+    rdfs:range pctc:Customer .
+
+pctc:terminalName a owl:DatatypeProperty ;
+    rdfs:label "터미널명"@ko ;
+    rdfs:domain pctc:Terminal ;
+    rdfs:range xsd:string .
+
+pctc:thresholdName a owl:DatatypeProperty ;
+    rdfs:label "임계치명"@ko ;
+    rdfs:domain pctc:AlertThreshold ;
+    rdfs:range xsd:string .
+
+pctc:thresholdUnits a owl:DatatypeProperty ;
+    rdfs:label "물량 임계"@ko ;
+    rdfs:domain pctc:AlertThreshold ;
+    rdfs:range xsd:integer .
+
+pctc:thresholdVoyages a owl:DatatypeProperty ;
+    rdfs:label "항차 수 임계"@ko ;
+    rdfs:domain pctc:AlertThreshold ;
     rdfs:range xsd:integer .
 
 pctc:transitOffsetHours a owl:DatatypeProperty ;
@@ -496,6 +1175,22 @@ pctc:transitsChokepoint a owl:ObjectProperty ;
     rdfs:range pctc:Chokepoint ;
     owl:propertyChainAxiom ( pctc:hasLeg pctc:hasTransit pctc:atChokepoint ) .
 
+pctc:unmatchedText a owl:DatatypeProperty ;
+    rdfs:label "미매칭 문자열"@ko ;
+    rdfs:domain pctc:UnmatchedTerm ;
+    rdfs:range xsd:string .
+
+pctc:userName a owl:DatatypeProperty ;
+    rdfs:label "사용자명"@ko ;
+    rdfs:domain pctc:SystemUser ;
+    rdfs:range xsd:string .
+
+pctc:userRole a owl:DatatypeProperty ;
+    rdfs:label "역할"@ko ;
+    rdfs:comment "operations | sales | risk_planning | system"@ko ;
+    rdfs:domain pctc:SystemUser ;
+    rdfs:range xsd:string .
+
 pctc:vesselName a owl:DatatypeProperty ;
     rdfs:label "선명"@ko ;
     rdfs:domain pctc:Vessel ;
@@ -506,31 +1201,100 @@ pctc:voyageId a owl:DatatypeProperty ;
     rdfs:domain pctc:Voyage ;
     rdfs:range xsd:string .
 
+pctc:windowBaseHours a owl:DatatypeProperty ;
+    rdfs:label "기본 허용오차(시)"@ko ;
+    rdfs:comment "기본 24. 실제 오차 = base + 경과일 x windowGrowthHoursPerDay"@ko ;
+    rdfs:domain pctc:ChokepointTransit ;
+    rdfs:range xsd:integer .
+
+pctc:windowGrowthHoursPerDay a owl:DatatypeProperty ;
+    rdfs:label "일당 오차 증가(시)"@ko ;
+    rdfs:comment "기본 4. 출항 25일 후면 약 +100시간의 불확실성을 반영"@ko ;
+    rdfs:domain pctc:ChokepointTransit ;
+    rdfs:range xsd:integer .
+
+pctc:worksFor a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "소속 고객사"@ko ;
+    rdfs:domain pctc:Recipient ;
+    rdfs:range pctc:Customer .
+
+pctc:yardCapacityUnits a owl:DatatypeProperty ;
+    rdfs:label "야드 수용(대)"@ko ;
+    rdfs:domain pctc:Terminal ;
+    rdfs:range xsd:integer .
+
+pctc:zoneCoversChokepoint a owl:ObjectProperty ;
+    rdfs:label "권역 포함 요충지"@ko ;
+    rdfs:domain pctc:RegulatoryZone ;
+    rdfs:range pctc:Chokepoint .
+
+pctc:zoneCoversPort a owl:ObjectProperty ;
+    rdfs:label "권역 포함 항만"@ko ;
+    rdfs:domain pctc:RegulatoryZone ;
+    rdfs:range pctc:Port .
+
+pctc:zoneName a owl:DatatypeProperty ;
+    rdfs:label "권역명"@ko ;
+    rdfs:domain pctc:RegulatoryZone ;
+    rdfs:range xsd:string .
+
 pctc:BE a pctc:Country,
         pctc:GeoEntity ;
     pctc:placeName "벨기에" .
 
-pctc:CLUSTER_REDSEA a pctc:CrisisCluster ;
-    rdfs:label "홍해-수에즈 통항 불안정"@ko ;
-    pctc:clusterId "CL-REDSEA-001" ;
-    pctc:clusterKeyword "Red Sea",
-        "Suez",
-        "바브엘만데브",
-        "수에즈",
-        "홍해" ;
-    pctc:clusterStart "2023-11-19T00:00:00"^^xsd:dateTime ;
-    pctc:hasPropagationType pctc:RouteCrisis ;
-    pctc:lifecycleState "active" ;
-    pctc:relatedChokepoint pctc:BABELMANDEB,
-        pctc:SUEZ .
+pctc:CGO_0121_A a pctc:Cargo,
+        pctc:DemandEntity ;
+    pctc:cargoType "완성차 - 전기차" ;
+    pctc:certaintyLevel "confirmed" ;
+    pctc:destinedFor pctc:MKT_EU_NORTH ;
+    pctc:dischargedAt pctc:PC_0121_3 ;
+    pctc:estimatedUnits 3900 ;
+    pctc:loadedAt pctc:PC_0121_1 .
+
+pctc:CGO_0138_B a pctc:Cargo,
+        pctc:DemandEntity ;
+    pctc:cargoType "완성차 - 하이브리드" ;
+    pctc:certaintyLevel "estimated" ;
+    pctc:destinedFor pctc:MKT_EU_WEST ;
+    pctc:dischargedAt pctc:PC_0138_4 ;
+    pctc:estimatedUnits 1200 ;
+    pctc:hasCargoCategory pctc:HybridVehicle ;
+    pctc:isDangerousGoods false ;
+    pctc:loadedAt pctc:PC_0138_1 ;
+    pctc:requiredArrivalDate "2026-08-19T00:00:00"^^xsd:dateTime .
+
+pctc:CGO_0142_A a pctc:Cargo,
+        pctc:DemandEntity ;
+    pctc:cargoType "완성차 - 전기차" ;
+    pctc:certaintyLevel "estimated" ;
+    pctc:destinedFor pctc:MKT_EU_NORTH ;
+    pctc:dischargedAt pctc:PC_0142_3 ;
+    pctc:estimatedUnits 4200 ;
+    pctc:hasCargoCategory pctc:ElectricVehicle ;
+    pctc:isDangerousGoods false ;
+    pctc:loadedAt pctc:PC_0142_1 ;
+    pctc:requiredArrivalDate "2026-08-26T00:00:00"^^xsd:dateTime .
 
 pctc:Canal a owl:Class ;
     rdfs:label "운하"@ko ;
     rdfs:subClassOf pctc:Chokepoint .
 
+pctc:CarbonPricingZone a owl:Class ;
+    rdfs:label "탄소가격 권역"@ko ;
+    rdfs:subClassOf pctc:RegulatoryZone .
+
 pctc:DE a pctc:Country,
         pctc:GeoEntity ;
     pctc:placeName "독일" .
+
+pctc:EmissionControlArea a owl:Class ;
+    rdfs:label "배출규제해역"@ko ;
+    rdfs:subClassOf pctc:RegulatoryZone .
+
+pctc:HybridVehicle a owl:Class ;
+    rdfs:label "하이브리드차"@ko ;
+    rdfs:subClassOf pctc:CargoCategory .
 
 pctc:KR a pctc:Country,
         pctc:GeoEntity ;
@@ -566,10 +1330,29 @@ pctc:LEG_FEA1_3 a pctc:NetworkEntity,
     pctc:plannedDurationDays 2.0 ;
     pctc:toPort pctc:PORT_BEZEE .
 
-pctc:MKT_EU_WEST a pctc:DemandEntity,
-        pctc:DemandPoint,
-        pctc:Market ;
-    pctc:placeName "서유럽 판매시장" .
+pctc:LevelMarginal a pctc:ExposureLevel ;
+    rdfs:label "경계"@ko ;
+    rdfs:comment "사건 종료 후 7일 이내 통과. 사건 연장 시 노출"@ko .
+
+pctc:PC_0121_1 a pctc:OperationEntity,
+        pctc:PortCall ;
+    pctc:actualEta "2026-04-04T08:00:00"^^xsd:dateTime ;
+    pctc:actualEtd "2026-04-05T13:00:00"^^xsd:dateTime ;
+    pctc:callsAt pctc:PORT_KRUSN ;
+    pctc:partOfVoyage pctc:VOY_2026_0121 ;
+    pctc:plannedEta "2026-04-04T06:00:00"^^xsd:dateTime ;
+    pctc:plannedEtd "2026-04-05T10:00:00"^^xsd:dateTime ;
+    pctc:sequenceOrder 1 .
+
+pctc:PC_0121_3 a pctc:OperationEntity,
+        pctc:PortCall ;
+    pctc:actualEta "2026-05-15T11:00:00"^^xsd:dateTime ;
+    pctc:actualEtd "2026-05-17T14:00:00"^^xsd:dateTime ;
+    pctc:callsAt pctc:PORT_DEBRV ;
+    pctc:partOfVoyage pctc:VOY_2026_0121 ;
+    pctc:plannedEta "2026-05-10T09:00:00"^^xsd:dateTime ;
+    pctc:plannedEtd "2026-05-12T20:00:00"^^xsd:dateTime ;
+    pctc:sequenceOrder 3 .
 
 pctc:PC_0138_3 a pctc:OperationEntity,
         pctc:PortCall ;
@@ -586,14 +1369,6 @@ pctc:PC_0138_4 a pctc:OperationEntity,
     pctc:plannedEta "2026-08-18T16:00:00"^^xsd:dateTime ;
     pctc:sequenceOrder 4 .
 
-pctc:PC_0142_1 a pctc:OperationEntity,
-        pctc:PortCall ;
-    pctc:callsAt pctc:PORT_KRUSN ;
-    pctc:partOfVoyage pctc:VOY_2026_0142 ;
-    pctc:plannedEta "2026-07-19T06:00:00"^^xsd:dateTime ;
-    pctc:plannedEtd "2026-07-20T09:00:00"^^xsd:dateTime ;
-    pctc:sequenceOrder 1 .
-
 pctc:PC_0142_3 a pctc:OperationEntity,
         pctc:PortCall ;
     pctc:callsAt pctc:PORT_DEBRV ;
@@ -602,6 +1377,13 @@ pctc:PC_0142_3 a pctc:OperationEntity,
     pctc:plannedEtd "2026-08-25T22:00:00"^^xsd:dateTime ;
     pctc:sequenceOrder 3 .
 
+pctc:PC_0142_4 a pctc:OperationEntity,
+        pctc:PortCall ;
+    pctc:callsAt pctc:PORT_BEZEE ;
+    pctc:partOfVoyage pctc:VOY_2026_0142 ;
+    pctc:plannedEta "2026-08-28T18:00:00"^^xsd:dateTime ;
+    pctc:sequenceOrder 4 .
+
 pctc:RouteCrisis a pctc:PropagationType ;
     rdfs:label "경로위기"@ko ;
     rdfs:comment "해협/운하 통항 제한으로 해당 경로 경유 흐름이 제약되는 위기. Chokepoint 를 반드시 경유해야 한다"@ko .
@@ -609,6 +1391,12 @@ pctc:RouteCrisis a pctc:PropagationType ;
 pctc:SG a pctc:Country,
         pctc:GeoEntity ;
     pctc:placeName "싱가포르" .
+
+pctc:SRC_GDELT a pctc:DataSource,
+        pctc:EvidenceEntity ;
+    pctc:dataSourceName "GDELT 2.0" ;
+    pctc:lastUpdatedAt "2026-08-05T06:15:00"^^xsd:dateTime ;
+    pctc:sourceReliability "medium" .
 
 pctc:SRC_REUTERS a pctc:EvidenceEntity,
         pctc:Source ;
@@ -620,45 +1408,83 @@ pctc:SRC_SCA a pctc:EvidenceEntity,
     pctc:sourceName "Suez Canal Authority" ;
     pctc:sourceTier 1 .
 
+pctc:StatusCompleted a pctc:VoyageStatus ;
+    rdfs:label "완료"@ko ;
+    rdfs:comment "최종 도착 완료"@ko .
+
 pctc:TR_FEA1_MALACCA a pctc:ChokepointTransit,
         pctc:NetworkEntity ;
     pctc:atChokepoint pctc:MALACCA ;
     pctc:transitOffsetHours 24 ;
     pctc:transitShare 1.0 ;
-    pctc:transitWindowHours 24 .
+    pctc:transitWindowHours 24 ;
+    pctc:windowBaseHours 24 ;
+    pctc:windowGrowthHoursPerDay 4 .
 
 pctc:TR_FEA1_SUEZ a pctc:ChokepointTransit,
         pctc:NetworkEntity ;
     pctc:atChokepoint pctc:SUEZ ;
     pctc:transitOffsetHours 336 ;
     pctc:transitShare 1.0 ;
-    pctc:transitWindowHours 36 .
-
-pctc:VSL_GLV001 a pctc:OperationEntity,
-        pctc:PCTC,
-        pctc:Vessel ;
-    pctc:ceuCapacity 7000 ;
-    pctc:designDraft 11.5 ;
-    pctc:imoNumber "9876543" ;
-    pctc:vesselName "SUNRISE ASCENT" .
-
-pctc:VSL_GLV002 a pctc:OperationEntity,
-        pctc:PCTC,
-        pctc:Vessel ;
-    pctc:ceuCapacity 6500 ;
-    pctc:designDraft 11.2 ;
-    pctc:imoNumber "9876544" ;
-    pctc:vesselName "MERIDIAN DAWN" .
+    pctc:transitWindowHours 36 ;
+    pctc:windowBaseHours 24 ;
+    pctc:windowGrowthHoursPerDay 4 .
 
 pctc:WeatherDisruption a owl:Class ;
     rdfs:label "기상 교란"@ko ;
     rdfs:subClassOf pctc:DisruptionEvent .
+
+pctc:ZONE_EU_ETS a pctc:CarbonPricingZone,
+        pctc:GeoEntity,
+        pctc:RegulatoryZone ;
+    pctc:placeName "EU ETS" ;
+    pctc:zoneCoversPort pctc:PORT_BEZEE,
+        pctc:PORT_DEBRV ;
+    pctc:zoneName "EU 배출권거래제 권역" .
+
+pctc:ZONE_NORTH_SEA_ECA a pctc:EmissionControlArea,
+        pctc:GeoEntity,
+        pctc:RegulatoryZone ;
+    pctc:placeName "북해 ECA" ;
+    pctc:zoneCoversPort pctc:PORT_BEZEE,
+        pctc:PORT_DEBRV ;
+    pctc:zoneName "북해 배출규제해역" .
+
+pctc:assessedEvent a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "판정 대상 사건"@ko ;
+    rdfs:domain pctc:ExposureAssessment ;
+    rdfs:range pctc:DisruptionEvent .
+
+pctc:assessedVoyage a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "판정 대상 항차"@ko ;
+    rdfs:domain pctc:ExposureAssessment ;
+    rdfs:range pctc:Voyage .
+
+pctc:belongsToPort a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "소속 항만"@ko ;
+    rdfs:domain pctc:Terminal ;
+    rdfs:range pctc:Port .
+
+pctc:bookedBy a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "예약 고객사"@ko ;
+    rdfs:domain pctc:BookingLot ;
+    rdfs:range pctc:Customer .
 
 pctc:callsAt a owl:FunctionalProperty,
         owl:ObjectProperty ;
     rdfs:label "기항 항만"@ko ;
     rdfs:domain pctc:PortCall ;
     rdfs:range pctc:Port .
+
+pctc:coversCargo a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "대상 화물"@ko ;
+    rdfs:domain pctc:BookingLot ;
+    rdfs:range pctc:Cargo .
 
 pctc:follows a owl:FunctionalProperty,
         owl:ObjectProperty ;
@@ -694,11 +1520,23 @@ pctc:performedBy a owl:FunctionalProperty,
     rdfs:domain pctc:Voyage ;
     rdfs:range pctc:Vessel .
 
+pctc:positionOf a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "위치 대상 선박"@ko ;
+    rdfs:domain pctc:VesselPosition ;
+    rdfs:range pctc:Vessel .
+
 pctc:sequenceOrder a owl:DatatypeProperty,
         owl:FunctionalProperty ;
     rdfs:label "기항 순번"@ko ;
     rdfs:domain pctc:PortCall ;
     rdfs:range xsd:integer .
+
+pctc:subscriber a owl:FunctionalProperty,
+        owl:ObjectProperty ;
+    rdfs:label "구독자"@ko ;
+    rdfs:domain pctc:Subscription ;
+    rdfs:range pctc:SystemUser .
 
 pctc:toPort a owl:FunctionalProperty,
         owl:ObjectProperty ;
@@ -715,29 +1553,53 @@ pctc:BABELMANDEB a pctc:Chokepoint,
         "바브엘만데브" ;
     pctc:placeName "바브엘만데브 해협" .
 
-pctc:EVT_SUEZ_20260805 a pctc:DisruptionEvent,
+pctc:CGO_0138_A a pctc:Cargo,
+        pctc:DemandEntity ;
+    pctc:cargoType "완성차 - 전기차" ;
+    pctc:certaintyLevel "estimated" ;
+    pctc:destinedFor pctc:MKT_EU_NORTH ;
+    pctc:dischargedAt pctc:PC_0138_3 ;
+    pctc:estimatedUnits 3500 ;
+    pctc:hasCargoCategory pctc:ElectricVehicle ;
+    pctc:isDangerousGoods false ;
+    pctc:loadedAt pctc:PC_0138_1 ;
+    pctc:requiredArrivalDate "2026-08-20T00:00:00"^^xsd:dateTime .
+
+pctc:CLUSTER_REDSEA a pctc:CrisisCluster ;
+    rdfs:label "홍해-수에즈 통항 불안정"@ko ;
+    pctc:clusterId "CL-REDSEA-001" ;
+    pctc:clusterKeyword "Red Sea",
+        "Suez",
+        "바브엘만데브",
+        "수에즈",
+        "홍해" ;
+    pctc:clusterStart "2023-11-19T00:00:00"^^xsd:dateTime ;
+    pctc:hasPropagationType pctc:RouteCrisis ;
+    pctc:lifecycleState "active" ;
+    pctc:relatedChokepoint pctc:BABELMANDEB,
+        pctc:SUEZ .
+
+pctc:EVT_SUEZ_20260415 a pctc:DisruptionEvent,
         pctc:RegulatoryRestriction ;
-    rdfs:label "수에즈 통항 제한"@ko ;
+    rdfs:label "수에즈 통항 지연 (4월)"@ko ;
     pctc:affects pctc:SUEZ ;
     pctc:belongsToCluster pctc:CLUSTER_REDSEA ;
-    pctc:eventEnd "2026-08-12T00:00:00"^^xsd:dateTime ;
-    pctc:eventStart "2026-08-05T00:00:00"^^xsd:dateTime ;
-    pctc:eventStatus "ongoing" ;
-    pctc:hasAlias "Suez transit restriction",
-        "수에즈 제한",
-        "수에즈 통항 통제" .
+    pctc:durationBaseDays 11 ;
+    pctc:durationBasis "authority_notice" ;
+    pctc:durationOptimisticDays 5 ;
+    pctc:durationPessimisticDays 20 ;
+    pctc:eventEnd "2026-04-29T00:00:00"^^xsd:dateTime ;
+    pctc:eventStart "2026-04-18T00:00:00"^^xsd:dateTime ;
+    pctc:eventStatus "resolved" .
 
-pctc:MALACCA a pctc:Chokepoint,
-        pctc:GeoEntity,
-        pctc:Strait ;
-    pctc:hasAlias "Strait of Malacca",
-        "말라카해협" ;
-    pctc:placeName "말라카 해협" .
+pctc:LevelConfirmed a pctc:ExposureLevel ;
+    rdfs:label "확정 노출"@ko ;
+    rdfs:comment "통과 예상 시각이 사건 기간 내부"@ko .
 
-pctc:MKT_EU_NORTH a pctc:DemandEntity,
+pctc:MKT_EU_WEST a pctc:DemandEntity,
         pctc:DemandPoint,
         pctc:Market ;
-    pctc:placeName "북유럽 판매시장" .
+    pctc:placeName "서유럽 판매시장" .
 
 pctc:MaritimeAccident a owl:Class ;
     rdfs:label "해상 사고"@ko ;
@@ -747,16 +1609,20 @@ pctc:Market a owl:Class ;
     rdfs:label "판매시장"@ko ;
     rdfs:subClassOf pctc:DemandPoint .
 
-pctc:PCTC a owl:Class ;
-    rdfs:label "자동차운반선"@ko ;
-    rdfs:subClassOf pctc:Vessel .
-
 pctc:PC_0138_1 a pctc:OperationEntity,
         pctc:PortCall ;
     pctc:callsAt pctc:PORT_KRUSN ;
     pctc:partOfVoyage pctc:VOY_2026_0138 ;
     pctc:plannedEta "2026-07-09T06:00:00"^^xsd:dateTime ;
     pctc:plannedEtd "2026-07-10T10:00:00"^^xsd:dateTime ;
+    pctc:sequenceOrder 1 .
+
+pctc:PC_0142_1 a pctc:OperationEntity,
+        pctc:PortCall ;
+    pctc:callsAt pctc:PORT_KRUSN ;
+    pctc:partOfVoyage pctc:VOY_2026_0142 ;
+    pctc:plannedEta "2026-07-19T06:00:00"^^xsd:dateTime ;
+    pctc:plannedEtd "2026-07-20T09:00:00"^^xsd:dateTime ;
     pctc:sequenceOrder 1 .
 
 pctc:PortCongestion a owl:Class ;
@@ -767,19 +1633,59 @@ pctc:PortStrike a owl:Class ;
     rdfs:label "항만 파업"@ko ;
     rdfs:subClassOf pctc:DisruptionEvent .
 
-pctc:ROUTE_FEA1 a pctc:NetworkEntity,
-        pctc:Route ;
-    rdfs:label "극동-유럽 완성차 노선 FEA1"@ko ;
-    pctc:belongsToLane pctc:LANE_FE_EU ;
-    pctc:hasLeg pctc:LEG_FEA1_1,
-        pctc:LEG_FEA1_2,
-        pctc:LEG_FEA1_3 ;
-    pctc:transitsChokepoint pctc:MALACCA,
-        pctc:SUEZ .
+pctc:StatusActive a pctc:VoyageStatus ;
+    rdfs:label "운항중"@ko ;
+    rdfs:comment "출항 후 최종 도착 전"@ko .
+
+pctc:TERM_DEBRV_CT1 a pctc:NetworkEntity,
+        pctc:Terminal ;
+    pctc:belongsToPort pctc:PORT_DEBRV ;
+    pctc:berthCount 4 ;
+    pctc:roroRampCount 3 ;
+    pctc:terminalName "Bremerhaven Car Terminal 1" ;
+    pctc:yardCapacityUnits 95000 .
 
 pctc:TradeLane a owl:Class ;
     rdfs:label "트레이드레인"@ko ;
     rdfs:subClassOf pctc:NetworkEntity .
+
+pctc:USER_OPS_1 a pctc:SystemUser ;
+    pctc:userName "운항팀 김대리" ;
+    pctc:userRole "operations" .
+
+pctc:USER_SALES_1 a pctc:SystemUser ;
+    pctc:userName "영업팀 이과장" ;
+    pctc:userRole "sales" .
+
+pctc:VSL_GLV001 a pctc:OperationEntity,
+        pctc:PCTC,
+        pctc:Vessel ;
+    pctc:airDraft 47.5 ;
+    pctc:beam 35.4 ;
+    pctc:buildYear 2019 ;
+    pctc:ceuCapacity 7000 ;
+    pctc:ciiRating "C" ;
+    pctc:designDraft 11.5 ;
+    pctc:eexiCompliant true ;
+    pctc:imoNumber "9876543" ;
+    pctc:loa 199.9 ;
+    pctc:rampCapacityTons 150.0 ;
+    pctc:vesselName "SUNRISE ASCENT" .
+
+pctc:VSL_GLV002 a pctc:OperationEntity,
+        pctc:PCTC,
+        pctc:Vessel ;
+    pctc:airDraft 44.0 ;
+    pctc:beam 32.3 ;
+    pctc:buildYear 2015 ;
+    pctc:ceuCapacity 6500 ;
+    pctc:ciiRating "D" ;
+    pctc:designDraft 11.2 ;
+    pctc:eexiCompliant true ;
+    pctc:imoNumber "9876544" ;
+    pctc:loa 190.0 ;
+    pctc:rampCapacityTons 120.0 ;
+    pctc:vesselName "MERIDIAN DAWN" .
 
 pctc:atChokepoint a owl:FunctionalProperty,
         owl:ObjectProperty ;
@@ -797,14 +1703,70 @@ pctc:ArmedConflict a owl:Class ;
     rdfs:label "무력 충돌"@ko ;
     rdfs:subClassOf pctc:DisruptionEvent .
 
-pctc:PORT_BEZEE a pctc:GeoEntity,
-        pctc:Port ;
-    pctc:hasAlias "Zeebrugge",
-        "제브뤼헤" ;
-    pctc:hasLocode "BEZEE" ;
-    pctc:locatedIn pctc:BE ;
-    pctc:maxDraft 15.0 ;
-    pctc:placeName "제브뤼헤항" .
+pctc:CUST_BETA a pctc:Customer,
+        pctc:DemandEntity ;
+    pctc:customerCode "BETA" ;
+    pctc:customerName "Beta Dealer Group" ;
+    pctc:hasAlias "Beta",
+        "베타",
+        "베타딜러" .
+
+pctc:MALACCA a pctc:Chokepoint,
+        pctc:GeoEntity,
+        pctc:Strait ;
+    pctc:cpMaxAirDraft 100.0 ;
+    pctc:cpMaxBeam 100.0 ;
+    pctc:cpMaxDraft 25.0 ;
+    pctc:hasAlias "Strait of Malacca",
+        "말라카해협" ;
+    pctc:placeName "말라카 해협" .
+
+pctc:MKT_EU_NORTH a pctc:DemandEntity,
+        pctc:DemandPoint,
+        pctc:Market ;
+    pctc:placeName "북유럽 판매시장" .
+
+pctc:PCTC a owl:Class ;
+    rdfs:label "자동차운반선"@ko ;
+    rdfs:subClassOf pctc:Vessel .
+
+pctc:ROUTE_FEA1 a pctc:NetworkEntity,
+        pctc:Route ;
+    rdfs:label "극동-유럽 완성차 노선 FEA1"@ko ;
+    pctc:belongsToLane pctc:LANE_FE_EU ;
+    pctc:hasLeg pctc:LEG_FEA1_1,
+        pctc:LEG_FEA1_2,
+        pctc:LEG_FEA1_3 ;
+    pctc:transitsChokepoint pctc:MALACCA,
+        pctc:SUEZ .
+
+pctc:SanctionedEntity a owl:Class ;
+    rdfs:label "제재 대상"@ko ;
+    rdfs:comment "제재 대상 항만/수역/주체. 위반 시 결과가 심각해 검증 게이트로도 쓴다"@ko .
+
+pctc:SeaArea a owl:Class ;
+    rdfs:label "해역"@ko ;
+    rdfs:subClassOf pctc:GeoEntity .
+
+pctc:Strait a owl:Class ;
+    rdfs:label "해협"@ko ;
+    rdfs:subClassOf pctc:Chokepoint .
+
+pctc:AlertThreshold a owl:Class ;
+    rdfs:label "알림 임계치"@ko .
+
+pctc:ElectricVehicle a owl:Class ;
+    rdfs:label "전기차"@ko ;
+    rdfs:comment "선박 화재 이슈로 적재 규정이 강화되는 추세. M2 의 대상"@ko ;
+    rdfs:subClassOf pctc:CargoCategory .
+
+pctc:ExposureLevel a owl:Class ;
+    rdfs:label "노출 등급"@ko ;
+    rdfs:comment "confirmed | probable | marginal. 리드타임에 따른 불확실성을 3단계로 표현"@ko .
+
+pctc:IngestionLog a owl:Class ;
+    rdfs:label "수집 이력"@ko ;
+    rdfs:subClassOf pctc:EvidenceEntity .
 
 pctc:PORT_KRUSN a pctc:GeoEntity,
         pctc:Port ;
@@ -816,26 +1778,21 @@ pctc:PORT_KRUSN a pctc:GeoEntity,
     pctc:maxDraft 14.0 ;
     pctc:placeName "울산항" .
 
+pctc:PropagationType a owl:Class ;
+    rdfs:label "전파 유형"@ko ;
+    rdfs:comment "전파 메커니즘 분류. observedType 과 직교하는 축이다"@ko .
+
 pctc:RegulatoryRestriction a owl:Class ;
     rdfs:label "규제 제한"@ko ;
     rdfs:subClassOf pctc:DisruptionEvent .
 
-pctc:SeaArea a owl:Class ;
-    rdfs:label "해역"@ko ;
-    rdfs:subClassOf pctc:GeoEntity .
+pctc:DailySnapshot a owl:Class ;
+    rdfs:label "일별 스냅샷"@ko ;
+    rdfs:comment "전일 대비 변화(G1) 산출을 위한 상태 저장"@ko .
 
-pctc:Strait a owl:Class ;
-    rdfs:label "해협"@ko ;
-    rdfs:subClassOf pctc:Chokepoint .
-
-pctc:PORT_DEBRV a pctc:GeoEntity,
-        pctc:Port ;
-    pctc:hasAlias "Bremerhaven",
-        "브레머하펜" ;
-    pctc:hasLocode "DEBRV" ;
-    pctc:locatedIn pctc:DE ;
-    pctc:maxDraft 14.5 ;
-    pctc:placeName "브레머하펜항" .
+pctc:DemandPoint a owl:Class ;
+    rdfs:label "수요지"@ko ;
+    rdfs:subClassOf pctc:DemandEntity .
 
 pctc:PORT_SGSIN a pctc:GeoEntity,
         pctc:Port ;
@@ -847,30 +1804,9 @@ pctc:PORT_SGSIN a pctc:GeoEntity,
     pctc:maxDraft 16.0 ;
     pctc:placeName "싱가포르항" .
 
-pctc:PropagationType a owl:Class ;
-    rdfs:label "전파 유형"@ko ;
-    rdfs:comment "전파 메커니즘 분류. observedType 과 직교하는 축이다"@ko .
-
-pctc:VOY_2026_0138 a pctc:OperationEntity,
-        pctc:Voyage ;
-    pctc:certaintyLevel "estimated" ;
-    pctc:departureDate "2026-07-10T10:00:00"^^xsd:dateTime ;
-    pctc:follows pctc:ROUTE_FEA1 ;
-    pctc:performedBy pctc:VSL_GLV002 ;
-    pctc:plannedArrivalDate "2026-08-18T16:00:00"^^xsd:dateTime ;
-    pctc:voyageId "0138E" .
-
-pctc:VOY_2026_0142 a pctc:OperationEntity,
-        pctc:Voyage ;
-    pctc:certaintyLevel "estimated" ;
-    pctc:departureDate "2026-07-20T09:00:00"^^xsd:dateTime ;
-    pctc:follows pctc:ROUTE_FEA1 ;
-    pctc:performedBy pctc:VSL_GLV001 ;
-    pctc:plannedArrivalDate "2026-08-28T18:00:00"^^xsd:dateTime ;
-    pctc:voyageId "0142E" .
-
-pctc:DemandPoint a owl:Class ;
-    rdfs:label "수요지"@ko ;
+pctc:Recipient a owl:Class ;
+    rdfs:label "수신 담당자"@ko ;
+    rdfs:comment "고객사 소속 통지 수신자"@ko ;
     rdfs:subClassOf pctc:DemandEntity .
 
 pctc:Route a owl:Class ;
@@ -878,18 +1814,40 @@ pctc:Route a owl:Class ;
     rdfs:comment "반복 운항되는 서비스 노선. 순서 있는 RouteLeg 로 구성된다"@ko ;
     rdfs:subClassOf pctc:NetworkEntity .
 
-pctc:SUEZ a pctc:Canal,
-        pctc:Chokepoint,
-        pctc:GeoEntity ;
-    pctc:hasAlias "Suez Canal",
-        "Суэцкий канал",
-        "수에즈",
-        "수에즈운하" ;
-    pctc:placeName "수에즈 운하" .
-
 pctc:Source a owl:Class ;
     rdfs:label "출처"@ko ;
     rdfs:subClassOf pctc:EvidenceEntity .
+
+pctc:Subscription a owl:Class ;
+    rdfs:label "구독"@ko ;
+    rdfs:comment "사용자별 관심 대상. 알림 라우팅의 근거"@ko ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty pctc:subscriber ] .
+
+pctc:VOY_2026_0142 a pctc:OperationEntity,
+        pctc:Voyage ;
+    pctc:actualDeparture "2026-07-20T11:00:00"^^xsd:dateTime ;
+    pctc:certaintyLevel "estimated" ;
+    pctc:departureDate "2026-07-20T09:00:00"^^xsd:dateTime ;
+    pctc:follows pctc:ROUTE_FEA1 ;
+    pctc:hasVoyageStatus pctc:StatusActive ;
+    pctc:performedBy pctc:VSL_GLV001 ;
+    pctc:plannedArrivalDate "2026-08-28T18:00:00"^^xsd:dateTime ;
+    pctc:voyageId "0142E" .
+
+pctc:VoyageStatus a owl:Class ;
+    rdfs:label "항차 상태"@ko ;
+    rdfs:comment "planned | active | completed | cancelled. 개체로 표현해 상태 전이를 추적한다"@ko .
+
+pctc:AlertLog a owl:Class ;
+    rdfs:label "알림 이력"@ko ;
+    rdfs:subClassOf pctc:EvidenceEntity .
+
+pctc:BerthSlot a owl:Class ;
+    rdfs:label "선석 슬롯"@ko ;
+    rdfs:comment "RoRo 램프 슬롯. 놓치면 다음 슬롯까지 대기하므로 지연이 비선형으로 전파된다"@ko ;
+    rdfs:subClassOf pctc:NetworkEntity .
 
 pctc:Country a owl:Class ;
     rdfs:label "국가"@ko ;
@@ -899,6 +1857,150 @@ pctc:NewsArticle a owl:Class ;
     rdfs:label "뉴스 기사"@ko ;
     rdfs:subClassOf pctc:EvidenceEntity .
 
+pctc:SystemUser a owl:Class ;
+    rdfs:label "시스템 사용자"@ko .
+
+pctc:VOY_2026_0121 a pctc:OperationEntity,
+        pctc:Voyage ;
+    pctc:actualArrival "2026-05-19T06:00:00"^^xsd:dateTime ;
+    pctc:actualDeparture "2026-04-05T13:00:00"^^xsd:dateTime ;
+    pctc:certaintyLevel "confirmed" ;
+    pctc:departureDate "2026-04-05T10:00:00"^^xsd:dateTime ;
+    pctc:follows pctc:ROUTE_FEA1 ;
+    pctc:hasVoyageStatus pctc:StatusCompleted ;
+    pctc:performedBy pctc:VSL_GLV001 ;
+    pctc:plannedArrivalDate "2026-05-14T12:00:00"^^xsd:dateTime ;
+    pctc:voyageId "0121E" .
+
+pctc:VOY_2026_0138 a pctc:OperationEntity,
+        pctc:Voyage ;
+    pctc:actualDeparture "2026-07-10T14:00:00"^^xsd:dateTime ;
+    pctc:certaintyLevel "estimated" ;
+    pctc:departureDate "2026-07-10T10:00:00"^^xsd:dateTime ;
+    pctc:follows pctc:ROUTE_FEA1 ;
+    pctc:hasVoyageStatus pctc:StatusActive ;
+    pctc:performedBy pctc:VSL_GLV002 ;
+    pctc:plannedArrivalDate "2026-08-18T16:00:00"^^xsd:dateTime ;
+    pctc:voyageId "0138E" .
+
+pctc:VesselPosition a owl:Class ;
+    rdfs:label "선박 위치"@ko ;
+    rdfs:comment "AIS 스냅샷. 계획 대비 실제 위치를 대조해 추정 신뢰도를 자체 점검한다(G4)"@ko ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty pctc:positionOf ],
+        pctc:OperationEntity .
+
+pctc:CUST_ALPHA a pctc:Customer,
+        pctc:DemandEntity ;
+    pctc:customerCode "ALPHA" ;
+    pctc:customerName "Alpha Motors Europe" ;
+    pctc:hasAlias "Alpha",
+        "알파",
+        "알파모터스" .
+
+pctc:CargoCategory a owl:Class ;
+    rdfs:label "화물 범주"@ko ;
+    rdfs:comment "화물 유형. 항만/항로 취급 제한과 연결되므로 개체가 아닌 클래스로 둔다"@ko .
+
+pctc:CrisisCluster a owl:Class ;
+    rdfs:label "위기 클러스터"@ko ;
+    rdfs:comment "하나의 위기 사건을 식별하는 메타데이터 묶음. 유사 키워드 사건 간 혼동을 줄인다"@ko .
+
+pctc:DataSource a owl:Class ;
+    rdfs:label "데이터 소스"@ko ;
+    rdfs:comment "AIS, UN/LOCODE, 뉴스 API 등 수집원과 갱신 상태"@ko ;
+    rdfs:subClassOf pctc:EvidenceEntity .
+
+pctc:EVT_SUEZ_20260805 a pctc:DisruptionEvent,
+        pctc:RegulatoryRestriction ;
+    rdfs:label "수에즈 통항 제한"@ko ;
+    pctc:affects pctc:SUEZ ;
+    pctc:belongsToCluster pctc:CLUSTER_REDSEA ;
+    pctc:durationBaseDays 7 ;
+    pctc:durationBasis "historical_median" ;
+    pctc:durationOptimisticDays 4 ;
+    pctc:durationPessimisticDays 21 ;
+    pctc:eventEnd "2026-08-12T00:00:00"^^xsd:dateTime ;
+    pctc:eventStart "2026-08-05T00:00:00"^^xsd:dateTime ;
+    pctc:eventStatus "ongoing" ;
+    pctc:hasAlias "Suez transit restriction",
+        "수에즈 제한",
+        "수에즈 통항 통제" .
+
+pctc:PORT_BEZEE a pctc:GeoEntity,
+        pctc:Port ;
+    pctc:avgDwellHours 41.5 ;
+    pctc:berthWindowIntervalDays 4 ;
+    pctc:hasAlias "Zeebrugge",
+        "제브뤼헤" ;
+    pctc:hasLocode "BEZEE" ;
+    pctc:locatedIn pctc:BE ;
+    pctc:maxDraft 15.0 ;
+    pctc:placeName "제브뤼헤항" ;
+    pctc:restrictsCategory pctc:ElectricVehicle .
+
+pctc:Regulation a owl:Class ;
+    rdfs:label "규제"@ko ;
+    rdfs:comment "발효일이 사전에 공지되는 유일한 사건 유형. 선제 대응이 가능한 영역"@ko .
+
+pctc:SUEZ a pctc:Canal,
+        pctc:Chokepoint,
+        pctc:GeoEntity ;
+    pctc:cpMaxAirDraft 68.0 ;
+    pctc:cpMaxBeam 77.5 ;
+    pctc:cpMaxDraft 20.1 ;
+    pctc:hasAlias "Suez Canal",
+        "Суэцкий канал",
+        "수에즈",
+        "수에즈운하" ;
+    pctc:placeName "수에즈 운하" .
+
+pctc:UnmatchedTerm a owl:Class ;
+    rdfs:label "미매칭 용어"@ko ;
+    rdfs:comment "매칭 실패 지명. 온톨로지의 다음 확장 대상이자 커버리지 지표(A7/R2)"@ko ;
+    rdfs:subClassOf pctc:EvidenceEntity .
+
+pctc:Customer a owl:Class ;
+    rdfs:label "고객사"@ko ;
+    rdfs:comment "화주. OEM, 딜러그룹, 렌터카사 등. 공개 데이터에 없으므로 가상 프로필로 정의한다"@ko ;
+    rdfs:subClassOf pctc:DemandEntity .
+
+pctc:PORT_DEBRV a pctc:GeoEntity,
+        pctc:Port ;
+    pctc:avgDwellHours 34.0 ;
+    pctc:berthWindowIntervalDays 3 ;
+    pctc:hasAlias "Bremerhaven",
+        "브레머하펜" ;
+    pctc:hasLocode "DEBRV" ;
+    pctc:locatedIn pctc:DE ;
+    pctc:maxDraft 14.5 ;
+    pctc:placeName "브레머하펜항" .
+
+pctc:RegulatoryZone a owl:Class ;
+    rdfs:label "규제 권역"@ko ;
+    rdfs:comment "ECA, EU ETS 적용 권역 등 지리적 규제 범위"@ko ;
+    rdfs:subClassOf pctc:GeoEntity .
+
+pctc:Terminal a owl:Class ;
+    rdfs:label "터미널"@ko ;
+    rdfs:comment "항만 내 개별 터미널"@ko ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty pctc:belongsToPort ],
+        pctc:NetworkEntity .
+
+pctc:BookingLot a owl:Class ;
+    rdfs:label "선적 건"@ko ;
+    rdfs:comment "Cargo 와 Customer 를 잇는 단위. 하나의 Cargo 가 복수 고객사로 나뉠 수 있다"@ko ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty pctc:coversCargo ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty pctc:bookedBy ],
+        pctc:DemandEntity .
+
 pctc:ChokepointTransit a owl:Class ;
     rdfs:label "요충지 통과"@ko ;
     rdfs:comment "(구간, 요충지) 쌍의 구체화. 한 구간이 복수 요충지를 지나므로 분리했다"@ko ;
@@ -907,20 +2009,42 @@ pctc:ChokepointTransit a owl:Class ;
             owl:onProperty pctc:atChokepoint ],
         pctc:NetworkEntity .
 
-pctc:CrisisCluster a owl:Class ;
-    rdfs:label "위기 클러스터"@ko ;
-    rdfs:comment "하나의 위기 사건을 식별하는 메타데이터 묶음. 유사 키워드 사건 간 혼동을 줄인다"@ko .
+pctc:Notification a owl:Class ;
+    rdfs:label "통지"@ko ;
+    rdfs:comment "고객사 대상 통지 초안 및 발송 이력. 중복 통지 방지(G5)와 이력 조회(I6)"@ko ;
+    rdfs:subClassOf pctc:EvidenceEntity .
 
-pctc:DemandEntity a owl:Class ;
-    rdfs:label "수요 개체"@ko .
+pctc:ExposureAssessment a owl:Class ;
+    rdfs:label "노출 판정"@ko ;
+    rdfs:comment "시스템이 특정 시점에 내린 노출 판정의 기록. 사후에 실적과 대조해 정확도를 측정한다"@ko ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty pctc:assessedEvent ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty pctc:assessedVoyage ] .
+
+pctc:RouteLeg a owl:Class ;
+    rdfs:label "항로 구간"@ko ;
+    rdfs:comment "항만 간 1개 구간. [정렬 규약] legOrder=n 인 구간은 sequenceOrder=n 인 기항에서 출발한다"@ko ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty pctc:toPort ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty pctc:legOrder ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty pctc:fromPort ],
+        pctc:NetworkEntity .
 
 pctc:Cargo a owl:Class ;
     rdfs:label "화물"@ko ;
     rdfs:subClassOf pctc:DemandEntity .
 
-pctc:Vessel a owl:Class ;
-    rdfs:label "선박"@ko ;
-    rdfs:subClassOf pctc:OperationEntity .
+pctc:Port a owl:Class ;
+    rdfs:label "항만"@ko ;
+    rdfs:subClassOf pctc:GeoEntity .
 
 pctc:Voyage a owl:Class ;
     rdfs:label "항차"@ko ;
@@ -933,24 +2057,6 @@ pctc:Voyage a owl:Class ;
             owl:onProperty pctc:performedBy ],
         pctc:OperationEntity .
 
-pctc:Port a owl:Class ;
-    rdfs:label "항만"@ko ;
-    rdfs:subClassOf pctc:GeoEntity .
-
-pctc:RouteLeg a owl:Class ;
-    rdfs:label "항로 구간"@ko ;
-    rdfs:comment "항만 간 1개 구간. [정렬 규약] legOrder=n 인 구간은 sequenceOrder=n 인 기항에서 출발한다"@ko ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty pctc:legOrder ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty pctc:fromPort ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty pctc:toPort ],
-        pctc:NetworkEntity .
-
 pctc:Chokepoint a owl:Class ;
     rdfs:label "요충지"@ko ;
     rdfs:comment "우회 대안이 제한적인 해상 병목 지점"@ko ;
@@ -959,8 +2065,17 @@ pctc:Chokepoint a owl:Class ;
 pctc:NetworkEntity a owl:Class ;
     rdfs:label "네트워크 개체"@ko .
 
-pctc:OperationEntity a owl:Class ;
-    rdfs:label "운항 개체"@ko .
+pctc:Vessel a owl:Class ;
+    rdfs:label "선박"@ko ;
+    rdfs:subClassOf pctc:OperationEntity .
+
+pctc:ContractClause a owl:Class ;
+    rdfs:label "운송약관 조항"@ko ;
+    rdfs:comment "선하증권(B/L) 약관의 개별 조항. 증거 개체로 두는 이유: 이 조항은 '사건이 나면 무슨 문제가 생기는가'에 대해 우리가 인용할 수 있는 1차 근거이지, 우리가 만들어낸 판단이 아니다. 법적 책임 판정은 이 시스템의 범위 밖이며, 여기서는 '어느 조항의 열거 사유에 해당하는가'까지만 다룬다"@ko ;
+    rdfs:subClassOf pctc:EvidenceEntity .
+
+pctc:DemandEntity a owl:Class ;
+    rdfs:label "수요 개체"@ko .
 
 pctc:PortCall a owl:Class ;
     rdfs:label "기항"@ko ;
@@ -970,23 +2085,21 @@ pctc:PortCall a owl:Class ;
             owl:onProperty pctc:callsAt ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty pctc:sequenceOrder ],
+            owl:onProperty pctc:partOfVoyage ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty pctc:partOfVoyage ],
+            owl:onProperty pctc:sequenceOrder ],
         pctc:OperationEntity .
+
+pctc:OperationEntity a owl:Class ;
+    rdfs:label "운항 개체"@ko .
+
+pctc:GeoEntity a owl:Class ;
+    rdfs:label "지리 개체"@ko .
 
 pctc:DisruptionEvent a owl:Class ;
     rdfs:label "교란 사건"@ko ;
     rdfs:comment "관측된 개별 교란 사건. 하위 클래스가 observedType 을 나타낸다"@ko .
-
-pctc:ContractClause a owl:Class ;
-    rdfs:label "운송약관 조항"@ko ;
-    rdfs:comment "선하증권(B/L) 약관의 개별 조항. 증거 개체로 두는 이유: 이 조항은 '사건이 나면 무슨 문제가 생기는가'에 대해 우리가 인용할 수 있는 1차 근거이지, 우리가 만들어낸 판단이 아니다. 법적 책임 판정은 이 시스템의 범위 밖이며, 여기서는 '어느 조항의 열거 사유에 해당하는가'까지만 다룬다"@ko ;
-    rdfs:subClassOf pctc:EvidenceEntity .
-
-pctc:GeoEntity a owl:Class ;
-    rdfs:label "지리 개체"@ko .
 
 pctc:EvidenceEntity a owl:Class ;
     rdfs:label "증거 개체"@ko .

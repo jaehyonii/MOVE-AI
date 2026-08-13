@@ -30,7 +30,7 @@ import paths
 PCTC = Namespace("http://example.org/pctc#")
 DCT = Namespace("http://purl.org/dc/terms/")
 ONTOLOGY_IRI = URIRef("http://example.org/pctc")
-VERSION = "0.2"
+VERSION = "0.4"
 
 
 # --------------------------------------------------------------------------
@@ -141,6 +141,80 @@ CLASSES: list[ClassDef] = [
              "1차 근거이지, 우리가 만들어낸 판단이 아니다. 법적 책임 판정은 "
              "이 시스템의 범위 밖이며, 여기서는 '어느 조항의 열거 사유에 "
              "해당하는가'까지만 다룬다"),
+    # --- v0.3 신규 ---
+    # 고객 계층: F군(수신자별 개인화)과 H5/J3(고객사 단위 조회)의 전제
+    ClassDef("Customer", "고객사", "DemandEntity",
+             "화주. OEM, 딜러그룹, 렌터카사 등. 공개 데이터에 없으므로 가상 프로필로 정의한다"),
+    ClassDef("BookingLot", "선적 건", "DemandEntity",
+             "Cargo 와 Customer 를 잇는 단위. 하나의 Cargo 가 복수 고객사로 나뉠 수 있다",
+             exact_one=["bookedBy", "coversCargo"]),
+    ClassDef("Recipient", "수신 담당자", "DemandEntity",
+             "고객사 소속 통지 수신자"),
+
+    # 운영 상태
+    ClassDef("VoyageStatus", "항차 상태", None,
+             "planned | active | completed | cancelled. 개체로 표현해 상태 전이를 추적한다"),
+    ClassDef("VesselPosition", "선박 위치", "OperationEntity",
+             "AIS 스냅샷. 계획 대비 실제 위치를 대조해 추정 신뢰도를 자체 점검한다(G4)",
+             exact_one=["positionOf"]),
+
+    # 판정 이력: I4/I7(예측 정확도 검증)의 근거
+    ClassDef("ExposureAssessment", "노출 판정", None,
+             "시스템이 특정 시점에 내린 노출 판정의 기록. 사후에 실적과 대조해 정확도를 측정한다",
+             exact_one=["assessedVoyage", "assessedEvent"]),
+    ClassDef("ExposureLevel", "노출 등급", None,
+             "confirmed | probable | marginal. 리드타임에 따른 불확실성을 3단계로 표현"),
+
+    # 산출물
+    ClassDef("Notification", "통지", "EvidenceEntity",
+             "고객사 대상 통지 초안 및 발송 이력. 중복 통지 방지(G5)와 이력 조회(I6)"),
+    ClassDef("DailySnapshot", "일별 스냅샷", None,
+             "전일 대비 변화(G1) 산출을 위한 상태 저장"),
+
+    # ================= v0.4 신규 =================
+
+    # --- 화물 유형 (M군): 단순 분류가 아니라 제약 조건이다 ---
+    ClassDef("CargoCategory", "화물 범주", None,
+             "화물 유형. 항만/항로 취급 제한과 연결되므로 개체가 아닌 클래스로 둔다"),
+    ClassDef("ElectricVehicle", "전기차", "CargoCategory",
+             "선박 화재 이슈로 적재 규정이 강화되는 추세. M2 의 대상"),
+    ClassDef("CombustionVehicle", "내연기관차", "CargoCategory"),
+    ClassDef("HybridVehicle", "하이브리드차", "CargoCategory"),
+    ClassDef("UsedVehicle", "중고차", "CargoCategory"),
+    ClassDef("HighAndHeavy", "특수중량화물", "CargoCategory",
+             "건설장비, 농기계 등. 램프 하중 제약을 받는다"),
+
+    # --- 규제 (N군) ---
+    ClassDef("Regulation", "규제", None,
+             "발효일이 사전에 공지되는 유일한 사건 유형. 선제 대응이 가능한 영역"),
+    ClassDef("RegulatoryZone", "규제 권역", "GeoEntity",
+             "ECA, EU ETS 적용 권역 등 지리적 규제 범위"),
+    ClassDef("EmissionControlArea", "배출규제해역", "RegulatoryZone"),
+    ClassDef("CarbonPricingZone", "탄소가격 권역", "RegulatoryZone"),
+    ClassDef("SanctionedEntity", "제재 대상", None,
+             "제재 대상 항만/수역/주체. 위반 시 결과가 심각해 검증 게이트로도 쓴다"),
+
+    # --- 항만 운영 (O군) ---
+    ClassDef("Terminal", "터미널", "NetworkEntity",
+             "항만 내 개별 터미널",
+             exact_one=["belongsToPort"]),
+    ClassDef("BerthSlot", "선석 슬롯", "NetworkEntity",
+             "RoRo 램프 슬롯. 놓치면 다음 슬롯까지 대기하므로 지연이 비선형으로 전파된다"),
+
+    # --- 알림 운영 (Q군) ---
+    ClassDef("AlertThreshold", "알림 임계치", None),
+    ClassDef("Subscription", "구독", None,
+             "사용자별 관심 대상. 알림 라우팅의 근거",
+             exact_one=["subscriber"]),
+    ClassDef("AlertLog", "알림 이력", "EvidenceEntity"),
+    ClassDef("SystemUser", "시스템 사용자", None),
+
+    # --- 데이터 품질 (R군): 학술 산출물의 평가 챕터를 채운다 ---
+    ClassDef("DataSource", "데이터 소스", "EvidenceEntity",
+             "AIS, UN/LOCODE, 뉴스 API 등 수집원과 갱신 상태"),
+    ClassDef("IngestionLog", "수집 이력", "EvidenceEntity"),
+    ClassDef("UnmatchedTerm", "미매칭 용어", "EvidenceEntity",
+             "매칭 실패 지명. 온톨로지의 다음 확장 대상이자 커버리지 지표(A7/R2)"),
 ]
 
 DISJOINT_GROUPS: list[list[str]] = [
@@ -201,6 +275,65 @@ OBJECT_PROPS: list[ObjectPropDef] = [
                 "그대로 매칭하므로, 유형 매핑을 문자열 비교로 흉내낼 필요가 없다",
     ),
     ObjectPropDef("publishedBy", "게재 출처", "NewsArticle", "Source", functional=True),
+    # --- v0.3 신규 ---
+    ObjectPropDef("bookedBy", "예약 고객사", "BookingLot", "Customer", functional=True),
+    ObjectPropDef("coversCargo", "대상 화물", "BookingLot", "Cargo", functional=True),
+    ObjectPropDef("worksFor", "소속 고객사", "Recipient", "Customer", functional=True),
+    ObjectPropDef("hasVoyageStatus", "항차 상태", "Voyage", "VoyageStatus",
+                  functional=True),
+    ObjectPropDef("positionOf", "위치 대상 선박", "VesselPosition", "Vessel",
+                  functional=True),
+    ObjectPropDef("assessedVoyage", "판정 대상 항차", "ExposureAssessment", "Voyage",
+                  functional=True),
+    ObjectPropDef("assessedEvent", "판정 대상 사건", "ExposureAssessment",
+                  "DisruptionEvent", functional=True),
+    ObjectPropDef("hasExposureLevel", "노출 등급", "ExposureAssessment", "ExposureLevel",
+                  functional=True),
+    ObjectPropDef("notifiedCustomer", "통지 대상", "Notification", "Customer",
+                  functional=True),
+    ObjectPropDef("notifiesAbout", "통지 사건", "Notification", "DisruptionEvent",
+                  functional=True),
+    ObjectPropDef("coversVoyage", "통지 대상 항차", "Notification", "Voyage"),
+
+    # ================= v0.4 신규 =================
+    # 화물 유형
+    ObjectPropDef("hasCargoCategory", "화물 범주", "Cargo", "CargoCategory",
+                  functional=True),
+    ObjectPropDef("restrictsCategory", "취급 제한 범주", "Port", "CargoCategory",
+                  comment="이 항만이 취급을 제한하는 화물 범주. M2 의 제약 판정 근거"),
+
+    # 규제
+    ObjectPropDef("appliesInZone", "적용 권역", "Regulation", "RegulatoryZone"),
+    ObjectPropDef("zoneCoversPort", "권역 포함 항만", "RegulatoryZone", "Port"),
+    ObjectPropDef("zoneCoversChokepoint", "권역 포함 요충지", "RegulatoryZone",
+                  "Chokepoint"),
+    ObjectPropDef("sanctionAppliesTo", "제재 대상 개체", "SanctionedEntity",
+                  "GeoEntity"),
+    ObjectPropDef("regulationFromEvent", "근거 사건", "Regulation",
+                  "DisruptionEvent", functional=True),
+
+    # 항만 운영
+    ObjectPropDef("belongsToPort", "소속 항만", "Terminal", "Port", functional=True),
+    ObjectPropDef("slotAtTerminal", "슬롯 터미널", "BerthSlot", "Terminal",
+                  functional=True),
+
+    # 알림
+    ObjectPropDef("subscriber", "구독자", "Subscription", "SystemUser",
+                  functional=True),
+    ObjectPropDef("subscribesToChokepoint", "구독 요충지", "Subscription",
+                  "Chokepoint"),
+    ObjectPropDef("subscribesToCustomer", "구독 고객사", "Subscription", "Customer"),
+    ObjectPropDef("alertForEvent", "알림 사건", "AlertLog", "DisruptionEvent",
+                  functional=True),
+    ObjectPropDef("alertToUser", "알림 수신자", "AlertLog", "SystemUser",
+                  functional=True),
+
+    # 데이터 품질
+    ObjectPropDef("ingestedFrom", "수집원", "IngestionLog", "DataSource",
+                  functional=True),
+    ObjectPropDef("resolvedTo", "매칭 결과", "UnmatchedTerm", "GeoEntity",
+                  functional=True,
+                  comment="사후 수동 매핑 시 채워진다. 비어 있으면 미해결"),
 ]
 
 # --------------------------------------------------------------------------
@@ -323,6 +456,123 @@ DATA_PROPS: list[DataPropDef] = [
     DataPropDef("sourceName", "출처명", "Source", XSD.string),
     DataPropDef("sourceTier", "출처 신뢰 등급", "Source", XSD.integer,
                 comment="1=1차 출처(운하청/항만청/IMO), 2=주요 통신사, 3=일반 매체"),
+    # --- v0.3 신규 ---
+    # 실적 시각: 이력(I군)과 성과(I2), 예측 검증(I7)의 근거
+    DataPropDef("actualDeparture", "실제 출항", "Voyage", XSD.dateTime),
+    DataPropDef("actualArrival", "실제 최종 도착", "Voyage", XSD.dateTime),
+    DataPropDef("actualEta", "실제 입항", "PortCall", XSD.dateTime),
+    DataPropDef("actualEtd", "실제 출항", "PortCall", XSD.dateTime),
+
+    # 사건 지속기간 시나리오: eventEnd 를 모르는 상태를 다루기 위함
+    DataPropDef("durationOptimisticDays", "낙관 지속일", "DisruptionEvent", XSD.integer),
+    DataPropDef("durationBaseDays", "기준 지속일", "DisruptionEvent", XSD.integer),
+    DataPropDef("durationPessimisticDays", "비관 지속일", "DisruptionEvent", XSD.integer),
+    DataPropDef("durationBasis", "지속기간 근거", "DisruptionEvent", XSD.string,
+                comment="authority_notice | historical_median | estimated"),
+
+    # 리드타임 비례 오차: 고정 오차는 장기 항차에서 미탐지를 만든다
+    DataPropDef("windowBaseHours", "기본 허용오차(시)", "ChokepointTransit", XSD.integer,
+                comment="기본 24. 실제 오차 = base + 경과일 x windowGrowthHoursPerDay"),
+    DataPropDef("windowGrowthHoursPerDay", "일당 오차 증가(시)", "ChokepointTransit",
+                XSD.integer,
+                comment="기본 4. 출항 25일 후면 약 +100시간의 불확실성을 반영"),
+
+    # 버스 윈도우: 연쇄 지연이 선형이 아님을 표현
+    DataPropDef("berthWindowIntervalDays", "선석 슬롯 간격(일)", "Port", XSD.integer,
+                comment="RoRo 램프 슬롯을 놓치면 다음 슬롯까지 대기한다. PoC 에서는 항만별 평균 상수"),
+
+    # 고객 계층
+    DataPropDef("customerName", "고객사명", "Customer", XSD.string),
+    DataPropDef("customerCode", "고객사 코드", "Customer", XSD.string, functional=True),
+    DataPropDef("lotId", "선적 건 번호", "BookingLot", XSD.string, functional=True),
+    DataPropDef("lotUnits", "선적 대수", "BookingLot", XSD.integer),
+    DataPropDef("recipientEmail", "수신 이메일", "Recipient", XSD.string),
+    DataPropDef("recipientName", "수신자명", "Recipient", XSD.string),
+
+    # 위치
+    DataPropDef("positionLat", "위도", "VesselPosition", XSD.decimal),
+    DataPropDef("positionLon", "경도", "VesselPosition", XSD.decimal),
+    DataPropDef("positionTime", "측정 시각", "VesselPosition", XSD.dateTime),
+    DataPropDef("speedKnots", "선속(노트)", "VesselPosition", XSD.decimal),
+
+    # 판정 이력
+    DataPropDef("assessedAt", "판정 시각", "ExposureAssessment", XSD.dateTime),
+    DataPropDef("predictedDelayDays", "예측 지연일", "ExposureAssessment", XSD.decimal),
+    DataPropDef("actualDelayDays", "실제 지연일", "ExposureAssessment", XSD.decimal,
+                comment="사후 기입. I7 오차 분포 산출의 근거"),
+    DataPropDef("assessmentOutcome", "판정 결과", "ExposureAssessment", XSD.string,
+                comment="true_positive | false_positive | false_negative | pending"),
+
+    # 통지
+    DataPropDef("notificationStatus", "통지 상태", "Notification", XSD.string,
+                comment="draft | pending_approval | approved | sent | cancelled"),
+    DataPropDef("draftedAt", "초안 생성 시각", "Notification", XSD.dateTime),
+    DataPropDef("sentAt", "발송 시각", "Notification", XSD.dateTime),
+    DataPropDef("approvedBy", "승인자", "Notification", XSD.string),
+
+    # 스냅샷
+    DataPropDef("snapshotDate", "스냅샷 일자", "DailySnapshot", XSD.dateTime),
+    DataPropDef("snapshotExposedVoyages", "노출 항차 수", "DailySnapshot", XSD.integer),
+    DataPropDef("snapshotExposedUnits", "노출 대수", "DailySnapshot", XSD.integer),
+
+    # ================= v0.4 신규 =================
+    # 선박 제원 (L군) - 제약 만족 조회의 근거
+    DataPropDef("loa", "전장(m)", "Vessel", XSD.decimal),
+    DataPropDef("beam", "선폭(m)", "Vessel", XSD.decimal),
+    DataPropDef("airDraft", "수면상 높이(m)", "Vessel", XSD.decimal),
+    DataPropDef("rampCapacityTons", "램프 하중(톤)", "Vessel", XSD.decimal),
+    DataPropDef("buildYear", "건조년도", "Vessel", XSD.integer),
+    DataPropDef("ciiRating", "CII 등급", "Vessel", XSD.string,
+                comment="A~E. IMO 탄소집약도 지표"),
+    DataPropDef("eexiCompliant", "EEXI 준수", "Vessel", XSD.boolean),
+
+    # 요충지 통항 제약 (L3)
+    DataPropDef("cpMaxDraft", "통항 최대 흘수(m)", "Chokepoint", XSD.decimal),
+    DataPropDef("cpMaxBeam", "통항 최대 선폭(m)", "Chokepoint", XSD.decimal),
+    DataPropDef("cpMaxAirDraft", "통항 최대 높이(m)", "Chokepoint", XSD.decimal),
+
+    # 화물 (M군)
+    DataPropDef("requiredArrivalDate", "요구 도착일", "Cargo", XSD.dateTime,
+                comment="M6 여유(버퍼) 계산의 근거. 같은 3일 지연도 화물마다 심각도가 다르다"),
+    DataPropDef("isDangerousGoods", "위험물 신고 대상", "Cargo", XSD.boolean),
+
+    # 규제 (N군)
+    DataPropDef("regulationName", "규제명", "Regulation", XSD.string),
+    DataPropDef("effectiveFrom", "발효일", "Regulation", XSD.dateTime),
+    DataPropDef("regulationScope", "적용 범위", "Regulation", XSD.string),
+    DataPropDef("zoneName", "권역명", "RegulatoryZone", XSD.string),
+    DataPropDef("sanctionListName", "제재 목록명", "SanctionedEntity", XSD.string),
+    DataPropDef("sanctionEffectiveFrom", "제재 발효일", "SanctionedEntity", XSD.dateTime),
+
+    # 항만 운영 (O군)
+    DataPropDef("terminalName", "터미널명", "Terminal", XSD.string),
+    DataPropDef("roroRampCount", "RoRo 램프 수", "Terminal", XSD.integer),
+    DataPropDef("berthCount", "선석 수", "Terminal", XSD.integer),
+    DataPropDef("yardCapacityUnits", "야드 수용(대)", "Terminal", XSD.integer),
+    DataPropDef("slotStart", "슬롯 시작", "BerthSlot", XSD.dateTime),
+    DataPropDef("slotEnd", "슬롯 종료", "BerthSlot", XSD.dateTime),
+    DataPropDef("slotAvailable", "슬롯 가용", "BerthSlot", XSD.boolean),
+    DataPropDef("avgDwellHours", "평균 체류시간", "Port", XSD.decimal),
+
+    # 알림 (Q군)
+    DataPropDef("thresholdName", "임계치명", "AlertThreshold", XSD.string),
+    DataPropDef("thresholdVoyages", "항차 수 임계", "AlertThreshold", XSD.integer),
+    DataPropDef("thresholdUnits", "물량 임계", "AlertThreshold", XSD.integer),
+    DataPropDef("userName", "사용자명", "SystemUser", XSD.string),
+    DataPropDef("userRole", "역할", "SystemUser", XSD.string,
+                comment="operations | sales | risk_planning | system"),
+    DataPropDef("alertSentAt", "알림 발송 시각", "AlertLog", XSD.dateTime),
+    DataPropDef("alertAcknowledged", "확인 여부", "AlertLog", XSD.boolean),
+
+    # 데이터 품질 (R군)
+    DataPropDef("dataSourceName", "소스명", "DataSource", XSD.string),
+    DataPropDef("lastUpdatedAt", "최종 갱신", "DataSource", XSD.dateTime),
+    DataPropDef("sourceReliability", "소스 신뢰도", "DataSource", XSD.string),
+    DataPropDef("ingestedAt", "수집 시각", "IngestionLog", XSD.dateTime),
+    DataPropDef("recordCount", "수집 건수", "IngestionLog", XSD.integer),
+    DataPropDef("unmatchedText", "미매칭 문자열", "UnmatchedTerm", XSD.string),
+    DataPropDef("occurrenceCount", "출현 횟수", "UnmatchedTerm", XSD.integer),
+    DataPropDef("firstSeenAt", "최초 관측", "UnmatchedTerm", XSD.dateTime),
 ]
 
 # PropagationType 개체
@@ -334,6 +584,22 @@ PROPAGATION_TYPES = [
     ("ShippingSystemCrisis", "해운운송체계위기",
      "선복/항만 처리능력/운임 등 운송체계 제약이 다수 흐름에 영향을 주는 위기"),
 ]
+
+# 열거형 개체. 값을 문자열 속성이 아니라 개체로 두는 이유는 상태 전이를
+# 그래프에서 추적할 수 있어서다(v0.4 도입).
+VOYAGE_STATUSES = [
+    ("StatusPlanned", "계획", "출항 전"),
+    ("StatusActive", "운항중", "출항 후 최종 도착 전"),
+    ("StatusCompleted", "완료", "최종 도착 완료"),
+    ("StatusCancelled", "취소", "운항 취소"),
+]
+
+EXPOSURE_LEVELS = [
+    ("LevelConfirmed", "확정 노출", "통과 예상 시각이 사건 기간 내부"),
+    ("LevelProbable", "가능 노출", "허용오차 범위 내에서 겹침"),
+    ("LevelMarginal", "경계", "사건 종료 후 7일 이내 통과. 사건 연장 시 노출"),
+]
+
 
 
 # --------------------------------------------------------------------------
@@ -351,14 +617,16 @@ INSTANCES: list[tuple[str, str, dict]] = [
     ("SUEZ", "Canal", {
         "placeName": "수에즈 운하",
         "hasAlias": ["Suez Canal", "수에즈운하", "수에즈",
-                     "Суэцкий канал"]}),
+                     "Суэцкий канал"],
+        "cpMaxDraft": 20.1, "cpMaxBeam": 77.5, "cpMaxAirDraft": 68.0}),
     ("BABELMANDEB", "Strait", {
         "placeName": "바브엘만데브 해협",
         "hasAlias": ["Bab el-Mandeb", "바브엘만데브",
                      "Баб-эль-Мандебский пролив", "Баб-эль-Мандеб"]}),
     ("MALACCA", "Strait", {
         "placeName": "말라카 해협",
-        "hasAlias": ["Strait of Malacca", "말라카해협"]}),
+        "hasAlias": ["Strait of Malacca", "말라카해협"],
+        "cpMaxDraft": 25.0, "cpMaxBeam": 100.0, "cpMaxAirDraft": 100.0}),
     ("HORMUZ", "Strait", {
         "placeName": "호르무즈 해협",
         "hasAlias": ["Strait of Hormuz", "Hormuz", "호르무즈",
@@ -388,10 +656,15 @@ INSTANCES: list[tuple[str, str, dict]] = [
                             "maxDraft": 16.0, "locatedIn": "SG"}),
     ("PORT_DEBRV", "Port", {"hasLocode": "DEBRV", "placeName": "브레머하펜항",
                             "hasAlias": ["Bremerhaven", "브레머하펜"],
-                            "maxDraft": 14.5, "locatedIn": "DE"}),
+                            "maxDraft": 14.5, "locatedIn": "DE",
+                            "berthWindowIntervalDays": 3,
+                            "avgDwellHours": 34.0}),
     ("PORT_BEZEE", "Port", {"hasLocode": "BEZEE", "placeName": "제브뤼헤항",
                             "hasAlias": ["Zeebrugge", "제브뤼헤"],
-                            "maxDraft": 15.0, "locatedIn": "BE"}),
+                            "maxDraft": 15.0, "locatedIn": "BE",
+                            "berthWindowIntervalDays": 4,
+                            "avgDwellHours": 41.5,
+                            "restrictsCategory": "ElectricVehicle"}),
 
     ("LANE_FE_EU", "TradeLane", {"placeName": "극동-북유럽"}),
 
@@ -413,21 +686,41 @@ INSTANCES: list[tuple[str, str, dict]] = [
 
     ("TR_FEA1_MALACCA", "ChokepointTransit", {
         "atChokepoint": "MALACCA", "transitOffsetHours": 24,
-        "transitWindowHours": 24, "transitShare": 1.0}),
+        "transitWindowHours": 24, "transitShare": 1.0,
+        "windowBaseHours": 24, "windowGrowthHoursPerDay": 4}),
     ("TR_FEA1_SUEZ", "ChokepointTransit", {
         "atChokepoint": "SUEZ", "transitOffsetHours": 336,
-        "transitWindowHours": 36, "transitShare": 1.0}),
+        "transitWindowHours": 36, "transitShare": 1.0,
+        "windowBaseHours": 24, "windowGrowthHoursPerDay": 4}),
 
-    ("VSL_GLV001", "PCTC", {"imoNumber": "9876543", "vesselName": "SUNRISE ASCENT",
-                            "ceuCapacity": 7000, "designDraft": 11.5}),
-    ("VSL_GLV002", "PCTC", {"imoNumber": "9876544", "vesselName": "MERIDIAN DAWN",
-                            "ceuCapacity": 6500, "designDraft": 11.2}),
+    ("VSL_GLV001", "PCTC", {
+        "imoNumber": "9876543", "vesselName": "SUNRISE ASCENT",
+        "ceuCapacity": 7000, "designDraft": 11.5,
+        "loa": 199.9, "beam": 35.4, "airDraft": 47.5,
+        "rampCapacityTons": 150, "buildYear": 2019,
+        "ciiRating": "C", "eexiCompliant": True}),
+    ("VSL_GLV002", "PCTC", {
+        "imoNumber": "9876544", "vesselName": "MERIDIAN DAWN",
+        "ceuCapacity": 6500, "designDraft": 11.2,
+        "loa": 190.0, "beam": 32.3, "airDraft": 44.0,
+        "rampCapacityTons": 120, "buildYear": 2015,
+        "ciiRating": "D", "eexiCompliant": True}),
+    # 흘수 초과로 특정 항만 직접 기항이 불가능한 대형선. L2(선박-항만 제약)
+    # 템플릿이 '적합'만 내고 끝나지 않는지 보는 음성 대조군이다.
+    ("VSL_GLV003", "PCTC", {
+        "imoNumber": "9876545", "vesselName": "ORION VOYAGER",
+        "ceuCapacity": 9100, "designDraft": 14.8,
+        "loa": 228.0, "beam": 38.0, "airDraft": 52.0,
+        "rampCapacityTons": 320, "buildYear": 2024,
+        "ciiRating": "A", "eexiCompliant": True}),
 
     # 항차 A - 수에즈 통과 예상 08-08 -> 노출
     ("VOY_2026_0138", "Voyage", {
         "voyageId": "0138E", "follows": "ROUTE_FEA1", "performedBy": "VSL_GLV002",
         "departureDate": "2026-07-10T10:00:00",
         "plannedArrivalDate": "2026-08-18T16:00:00",
+        "actualDeparture": "2026-07-10T14:00:00",
+        "hasVoyageStatus": "StatusActive",
         "certaintyLevel": "estimated"}),
     ("PC_0138_1", "PortCall", {
         "partOfVoyage": "VOY_2026_0138", "callsAt": "PORT_KRUSN", "sequenceOrder": 1,
@@ -444,17 +737,25 @@ INSTANCES: list[tuple[str, str, dict]] = [
     ("CGO_0138_A", "Cargo", {
         "cargoType": "완성차 - 전기차", "estimatedUnits": 3500,
         "loadedAt": "PC_0138_1", "dischargedAt": "PC_0138_3",
-        "destinedFor": "MKT_EU_NORTH", "certaintyLevel": "estimated"}),
+        "destinedFor": "MKT_EU_NORTH", "certaintyLevel": "estimated",
+        "hasCargoCategory": "ElectricVehicle",
+        "requiredArrivalDate": "2026-08-20T00:00:00",
+        "isDangerousGoods": False}),
     ("CGO_0138_B", "Cargo", {
         "cargoType": "완성차 - 하이브리드", "estimatedUnits": 1200,
         "loadedAt": "PC_0138_1", "dischargedAt": "PC_0138_4",
-        "destinedFor": "MKT_EU_WEST", "certaintyLevel": "estimated"}),
+        "destinedFor": "MKT_EU_WEST", "certaintyLevel": "estimated",
+        "hasCargoCategory": "HybridVehicle",
+        "requiredArrivalDate": "2026-08-19T00:00:00",
+        "isDangerousGoods": False}),
 
     # 항차 B - 수에즈 통과 예상 08-15 -> 사건 종료 후, 비노출
     ("VOY_2026_0142", "Voyage", {
         "voyageId": "0142E", "follows": "ROUTE_FEA1", "performedBy": "VSL_GLV001",
         "departureDate": "2026-07-20T09:00:00",
         "plannedArrivalDate": "2026-08-28T18:00:00",
+        "actualDeparture": "2026-07-20T11:00:00",
+        "hasVoyageStatus": "StatusActive",
         "certaintyLevel": "estimated"}),
     ("PC_0142_1", "PortCall", {
         "partOfVoyage": "VOY_2026_0142", "callsAt": "PORT_KRUSN", "sequenceOrder": 1,
@@ -471,7 +772,21 @@ INSTANCES: list[tuple[str, str, dict]] = [
     ("CGO_0142_A", "Cargo", {
         "cargoType": "완성차 - 전기차", "estimatedUnits": 4200,
         "loadedAt": "PC_0142_1", "dischargedAt": "PC_0142_3",
-        "destinedFor": "MKT_EU_NORTH", "certaintyLevel": "estimated"}),
+        "destinedFor": "MKT_EU_NORTH", "certaintyLevel": "estimated",
+        "hasCargoCategory": "ElectricVehicle",
+        "requiredArrivalDate": "2026-08-26T00:00:00",
+        "isDangerousGoods": False}),
+
+    # 제브뤼헤(EV 취급 제한 항만)로 향하는 EV 화물. M2 제약 충돌 검증용
+    # 양성 사례이며, 이게 없으면 제약 템플릿이 항상 0건이라 '충돌 없음'과
+    # '검사를 못 했다'가 구분되지 않는다.
+    ("CGO_0142_B", "Cargo", {
+        "cargoType": "완성차 - 전기차", "estimatedUnits": 900,
+        "loadedAt": "PC_0142_1", "dischargedAt": "PC_0142_4",
+        "destinedFor": "MKT_EU_WEST", "certaintyLevel": "estimated",
+        "hasCargoCategory": "ElectricVehicle",
+        "requiredArrivalDate": "2026-09-02T00:00:00",
+        "isDangerousGoods": False}),
 
     ("MKT_EU_NORTH", "Market", {"placeName": "북유럽 판매시장"}),
     ("MKT_EU_WEST", "Market", {"placeName": "서유럽 판매시장"}),
@@ -494,6 +809,13 @@ INSTANCES: list[tuple[str, str, dict]] = [
         "affects": "SUEZ",
         "eventStart": "2026-08-05T00:00:00",
         "eventEnd": "2026-08-12T00:00:00",
+        # 지속기간 시나리오. eventEnd 를 모르는 사건을 다루기 위한 축이며,
+        # 지연 하한선 계산은 여전히 eventEnd 만 쓴다 — 시나리오를 계산에
+        # 끌어들이는 순간 하한선이 아니라 추정치가 된다.
+        "durationOptimisticDays": 4,
+        "durationBaseDays": 7,
+        "durationPessimisticDays": 21,
+        "durationBasis": "historical_median",
         "eventStatus": "ongoing"}),
 
     # ----------------------------------------------------------------
@@ -641,6 +963,244 @@ INSTANCES: list[tuple[str, str, dict]] = [
         "headline": "수에즈 통항 제한에 아시아-유럽 항로 지연 우려",
         "publishedBy": "SRC_REUTERS", "publishedAt": "2026-08-05T14:05:00",
         "reportsEvent": "EVT_SUEZ_20260805"}),
+    # v0.3 신규 인스턴스
+    # =========================================================
+
+    # --- 고객사 (공개 데이터에 없으므로 가상 프로필) ---
+    # 고객사도 표기 변형을 갖는다. 사내에서 정식 상호로 부르는 일이 거의
+    # 없어서, 이게 없으면 '알파 물량 어디 실렸어?' 가 통째로 미매칭이 된다.
+    ("CUST_ALPHA", "Customer", {
+        "customerName": "Alpha Motors Europe", "customerCode": "ALPHA",
+        "hasAlias": ["Alpha", "알파", "알파모터스"]}),
+    ("CUST_BETA", "Customer", {
+        "customerName": "Beta Dealer Group", "customerCode": "BETA",
+        "hasAlias": ["Beta", "베타", "베타딜러"]}),
+
+    ("RCP_ALPHA_1", "Recipient", {
+        "recipientName": "J. Muller", "recipientEmail": "logistics@alpha.example",
+        "worksFor": "CUST_ALPHA"}),
+    ("RCP_BETA_1", "Recipient", {
+        "recipientName": "S. Peeters", "recipientEmail": "ops@beta.example",
+        "worksFor": "CUST_BETA"}),
+
+    # 하나의 Cargo 가 복수 고객사로 나뉜다
+    ("LOT_0138_A1", "BookingLot", {
+        "lotId": "L-0138-A1", "bookedBy": "CUST_ALPHA",
+        "coversCargo": "CGO_0138_A", "lotUnits": 2400}),
+    ("LOT_0138_A2", "BookingLot", {
+        "lotId": "L-0138-A2", "bookedBy": "CUST_BETA",
+        "coversCargo": "CGO_0138_A", "lotUnits": 1100}),
+    ("LOT_0138_B1", "BookingLot", {
+        "lotId": "L-0138-B1", "bookedBy": "CUST_BETA",
+        "coversCargo": "CGO_0138_B", "lotUnits": 1200}),
+    ("LOT_0142_A1", "BookingLot", {
+        "lotId": "L-0142-A1", "bookedBy": "CUST_ALPHA",
+        "coversCargo": "CGO_0142_A", "lotUnits": 4200}),
+
+    # --- 완료된 과거 항차 (I군 검증용) ---
+    #   계획 대비 실제가 지연된 사례. 과거 사건과 연결된다.
+    ("VOY_2026_0121", "Voyage", {
+        "voyageId": "0121E", "follows": "ROUTE_FEA1", "performedBy": "VSL_GLV001",
+        "departureDate": "2026-04-05T10:00:00",
+        "plannedArrivalDate": "2026-05-14T12:00:00",
+        "actualDeparture": "2026-04-05T13:00:00",
+        "actualArrival": "2026-05-19T06:00:00",
+        "hasVoyageStatus": "StatusCompleted",
+        "certaintyLevel": "confirmed"}),
+    ("PC_0121_1", "PortCall", {
+        "partOfVoyage": "VOY_2026_0121", "callsAt": "PORT_KRUSN", "sequenceOrder": 1,
+        "plannedEta": "2026-04-04T06:00:00", "plannedEtd": "2026-04-05T10:00:00",
+        "actualEta": "2026-04-04T08:00:00", "actualEtd": "2026-04-05T13:00:00"}),
+    ("PC_0121_2", "PortCall", {
+        "partOfVoyage": "VOY_2026_0121", "callsAt": "PORT_SGSIN", "sequenceOrder": 2,
+        "plannedEta": "2026-04-16T12:00:00", "plannedEtd": "2026-04-20T08:00:00",
+        "actualEta": "2026-04-17T02:00:00", "actualEtd": "2026-04-21T09:00:00"}),
+    ("PC_0121_3", "PortCall", {
+        "partOfVoyage": "VOY_2026_0121", "callsAt": "PORT_DEBRV", "sequenceOrder": 3,
+        "plannedEta": "2026-05-10T09:00:00", "plannedEtd": "2026-05-12T20:00:00",
+        "actualEta": "2026-05-15T11:00:00", "actualEtd": "2026-05-17T14:00:00"}),
+    ("PC_0121_4", "PortCall", {
+        "partOfVoyage": "VOY_2026_0121", "callsAt": "PORT_BEZEE", "sequenceOrder": 4,
+        "plannedEta": "2026-05-14T12:00:00",
+        "actualEta": "2026-05-19T06:00:00"}),
+    ("CGO_0121_A", "Cargo", {
+        "cargoType": "완성차 - 전기차", "estimatedUnits": 3900,
+        "loadedAt": "PC_0121_1", "dischargedAt": "PC_0121_3",
+        "destinedFor": "MKT_EU_NORTH", "certaintyLevel": "confirmed"}),
+    ("LOT_0121_A1", "BookingLot", {
+        "lotId": "L-0121-A1", "bookedBy": "CUST_ALPHA",
+        "coversCargo": "CGO_0121_A", "lotUnits": 3900}),
+
+    # --- 과거 사건 (I3, I5, J5 근거) ---
+    ("EVT_SUEZ_20260415", "RegulatoryRestriction", {
+        "label": "수에즈 통항 지연 (4월)",
+        "belongsToCluster": "CLUSTER_REDSEA",
+        "affects": "SUEZ",
+        "eventStart": "2026-04-18T00:00:00",
+        "eventEnd": "2026-04-29T00:00:00",
+        "durationOptimisticDays": 5,
+        "durationBaseDays": 11,
+        "durationPessimisticDays": 20,
+        "durationBasis": "authority_notice",
+        "eventStatus": "resolved"}),
+
+    # --- 노출 판정 이력 (I4, I7 근거) ---
+    #   과거 판정과 실적을 대조할 수 있는 형태
+    ("ASSESS_0121_SUEZ", "ExposureAssessment", {
+        "assessedVoyage": "VOY_2026_0121",
+        "assessedEvent": "EVT_SUEZ_20260415",
+        "hasExposureLevel": "LevelConfirmed",
+        "assessedAt": "2026-04-18T09:00:00",
+        "predictedDelayDays": 4.0,
+        "actualDelayDays": 4.75,
+        "assessmentOutcome": "true_positive"}),
+    ("ASSESS_0138_SUEZ", "ExposureAssessment", {
+        "assessedVoyage": "VOY_2026_0138",
+        "assessedEvent": "EVT_SUEZ_20260805",
+        "hasExposureLevel": "LevelConfirmed",
+        "assessedAt": "2026-08-05T09:00:00",
+        "predictedDelayDays": 3.0,
+        "assessmentOutcome": "pending"}),
+    # 0142E 는 고정오차로는 제외됐지만 리드타임 비례 오차로는 경계 등급
+    ("ASSESS_0142_SUEZ", "ExposureAssessment", {
+        "assessedVoyage": "VOY_2026_0142",
+        "assessedEvent": "EVT_SUEZ_20260805",
+        "hasExposureLevel": "LevelMarginal",
+        "assessedAt": "2026-08-05T09:00:00",
+        "predictedDelayDays": 1.5,
+        "assessmentOutcome": "pending"}),
+
+    # --- 통지 이력 (I6, G5) ---
+    ("NOTI_0121_ALPHA", "Notification", {
+        "notifiedCustomer": "CUST_ALPHA",
+        "notifiesAbout": "EVT_SUEZ_20260415",
+        "coversVoyage": "VOY_2026_0121",
+        "notificationStatus": "sent",
+        "draftedAt": "2026-04-18T10:00:00",
+        "sentAt": "2026-04-18T15:30:00",
+        "approvedBy": "ops.manager"}),
+    ("NOTI_0138_ALPHA", "Notification", {
+        "notifiedCustomer": "CUST_ALPHA",
+        "notifiesAbout": "EVT_SUEZ_20260805",
+        "coversVoyage": "VOY_2026_0138",
+        "notificationStatus": "pending_approval",
+        "draftedAt": "2026-08-05T10:15:00"}),
+
+    # --- 선박 위치 (G4) ---
+    ("POS_GLV002_0805", "VesselPosition", {
+        "positionOf": "VSL_GLV002",
+        "positionLat": 12.4, "positionLon": 51.2,
+        "positionTime": "2026-08-05T06:00:00",
+        "speedKnots": 16.2}),
+
+    # --- 일별 스냅샷 (G1 델타) ---
+    ("SNAP_20260804", "DailySnapshot", {
+        "snapshotDate": "2026-08-04T00:00:00",
+        "snapshotExposedVoyages": 0, "snapshotExposedUnits": 0}),
+    ("SNAP_20260805", "DailySnapshot", {
+        "snapshotDate": "2026-08-05T00:00:00",
+        "snapshotExposedVoyages": 1, "snapshotExposedUnits": 4700}),
+
+    # =========================================================
+    # v0.4 신규 인스턴스
+    # =========================================================
+
+    # --- 규제 권역 (N군) ---
+    ("ZONE_NORTH_SEA_ECA", "EmissionControlArea", {
+        "zoneName": "북해 배출규제해역",
+        "placeName": "북해 ECA",
+        "zoneCoversPort": ["PORT_DEBRV", "PORT_BEZEE"]}),
+    ("ZONE_EU_ETS", "CarbonPricingZone", {
+        "zoneName": "EU 배출권거래제 권역",
+        "placeName": "EU ETS",
+        "zoneCoversPort": ["PORT_DEBRV", "PORT_BEZEE"]}),
+
+    ("REG_EU_ETS_2026", "Regulation", {
+        "regulationName": "EU ETS 해운 부문 확대",
+        "effectiveFrom": "2026-01-01T00:00:00",
+        "regulationScope": "EU 기항 항차의 배출량 100% 적용",
+        "appliesInZone": "ZONE_EU_ETS"}),
+    ("REG_ECA_SULFUR", "Regulation", {
+        "regulationName": "ECA 황함유량 0.1% 규제",
+        "effectiveFrom": "2015-01-01T00:00:00",
+        "regulationScope": "ECA 내 운항 시 저유황유 사용 의무",
+        "appliesInZone": "ZONE_NORTH_SEA_ECA"}),
+
+    # --- 터미널 / 슬롯 (O군) ---
+    ("TERM_DEBRV_CT1", "Terminal", {
+        "terminalName": "Bremerhaven Car Terminal 1",
+        "belongsToPort": "PORT_DEBRV",
+        "roroRampCount": 3, "berthCount": 4, "yardCapacityUnits": 95000}),
+    ("TERM_BEZEE_CT1", "Terminal", {
+        "terminalName": "Zeebrugge Car Terminal",
+        "belongsToPort": "PORT_BEZEE",
+        "roroRampCount": 2, "berthCount": 3, "yardCapacityUnits": 120000}),
+
+    ("SLOT_DEBRV_0814", "BerthSlot", {
+        "slotAtTerminal": "TERM_DEBRV_CT1",
+        "slotStart": "2026-08-14T08:00:00", "slotEnd": "2026-08-16T20:00:00",
+        "slotAvailable": False}),
+    ("SLOT_DEBRV_0817", "BerthSlot", {
+        "slotAtTerminal": "TERM_DEBRV_CT1",
+        "slotStart": "2026-08-17T08:00:00", "slotEnd": "2026-08-19T20:00:00",
+        "slotAvailable": True}),
+
+    # --- 알림 운영 (Q군) ---
+    ("USER_OPS_1", "SystemUser", {
+        "userName": "운항팀 김대리", "userRole": "operations"}),
+    ("USER_SALES_1", "SystemUser", {
+        "userName": "영업팀 이과장", "userRole": "sales"}),
+
+    ("SUB_OPS_SUEZ", "Subscription", {
+        "subscriber": "USER_OPS_1",
+        "subscribesToChokepoint": ["SUEZ", "MALACCA"]}),
+    ("SUB_SALES_ALPHA", "Subscription", {
+        "subscriber": "USER_SALES_1",
+        "subscribesToCustomer": "CUST_ALPHA"}),
+
+    ("THR_DEFAULT", "AlertThreshold", {
+        "thresholdName": "기본 임계치",
+        "thresholdVoyages": 1, "thresholdUnits": 3000}),
+
+    ("ALERT_20260805_OPS", "AlertLog", {
+        "alertForEvent": "EVT_SUEZ_20260805",
+        "alertToUser": "USER_OPS_1",
+        "alertSentAt": "2026-08-05T08:30:00",
+        "alertAcknowledged": True}),
+    ("ALERT_20260805_SALES", "AlertLog", {
+        "alertForEvent": "EVT_SUEZ_20260805",
+        "alertToUser": "USER_SALES_1",
+        "alertSentAt": "2026-08-05T08:30:00",
+        "alertAcknowledged": False}),
+
+    # --- 데이터 품질 (R군) ---
+    ("SRC_AIS", "DataSource", {
+        "dataSourceName": "AISHub 공개 피드",
+        "lastUpdatedAt": "2026-08-05T05:00:00",
+        "sourceReliability": "medium"}),
+    ("SRC_LOCODE", "DataSource", {
+        "dataSourceName": "UN/LOCODE",
+        "lastUpdatedAt": "2026-07-01T00:00:00",
+        "sourceReliability": "high"}),
+    ("SRC_GDELT", "DataSource", {
+        "dataSourceName": "GDELT 2.0",
+        "lastUpdatedAt": "2026-08-05T06:15:00",
+        "sourceReliability": "medium"}),
+
+    ("ING_GDELT_0805", "IngestionLog", {
+        "ingestedFrom": "SRC_GDELT",
+        "ingestedAt": "2026-08-05T06:15:00", "recordCount": 412}),
+
+    # 미매칭 용어: 온톨로지의 다음 확장 대상 목록이 된다
+    ("UNMATCH_001", "UnmatchedTerm", {
+        "unmatchedText": "Port Said", "occurrenceCount": 7,
+        "firstSeenAt": "2026-08-05T07:00:00"}),
+    ("UNMATCH_002", "UnmatchedTerm", {
+        "unmatchedText": "Ain Sokhna", "occurrenceCount": 3,
+        "firstSeenAt": "2026-08-05T09:20:00"}),
+    ("UNMATCH_003", "UnmatchedTerm", {
+        "unmatchedText": "제벨알리", "occurrenceCount": 2,
+        "firstSeenAt": "2026-08-04T14:00:00"}),
 ]
 
 
@@ -733,6 +1293,17 @@ def build_schema(g: Graph) -> None:
         g.add((uri, RDF.type, PCTC.PropagationType))
         g.add((uri, RDFS.label, Literal(label, lang="ko")))
         g.add((uri, RDFS.comment, Literal(comment, lang="ko")))
+
+    # 열거형 개체는 스키마와 함께 실린다. 인스턴스가 아니라 어휘라서,
+    # `--schema-only` 로 뽑은 그래프에서도 hasVoyageStatus 의 값 공간이
+    # 보여야 한다.
+    for cls_name, items in (("VoyageStatus", VOYAGE_STATUSES),
+                            ("ExposureLevel", EXPOSURE_LEVELS)):
+        for name, label, comment in items:
+            uri = PCTC[name]
+            g.add((uri, RDF.type, PCTC[cls_name]))
+            g.add((uri, RDFS.label, Literal(label, lang="ko")))
+            g.add((uri, RDFS.comment, Literal(comment, lang="ko")))
 
 
 def _typed_literal(prop_name: str, value) -> Literal:

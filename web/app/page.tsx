@@ -51,6 +51,25 @@ const COLUMN_LABELS: Record<string, string> = {
   locode: "LOCODE", delayHours: "최소 지연(h)", revisedEta: "수정 입항 예정",
   issue: "발생 문제", clauseRef: "약관 조항", clauseTitle: "조항 제목",
   clauseEffect: "계약상 효과", clauseText: "원문 발췌",
+  // --- v0.4 템플릿 ---
+  maxDraft: "항만 최대 흘수", designDraft: "설계 흘수", loa: "선장(m)",
+  beam: "선폭(m)", airDraft: "수면상 높이(m)", ceuCapacity: "적재 능력(CEU)",
+  fit: "제약 판정", cpMaxDraft: "통항 최대 흘수", cpMaxBeam: "통항 최대 선폭",
+  cpMaxAirDraft: "통항 최대 높이",
+  categoryName: "화물 범주", required: "요구 도착일", bufferDays: "여유(일)",
+  zoneName: "규제 권역", regName: "규제", effectiveFrom: "발효일",
+  regulationScope: "적용 범위",
+  terminalName: "터미널", slotStart: "슬롯 시작", slotEnd: "슬롯 종료",
+  slotAvailable: "가용", intervalDays: "슬롯 간격(일)",
+  avgDwellHours: "평균 체류(h)",
+  customerName: "고객사", lotId: "선적 건", lotUnits: "선적 대수",
+  notificationStatus: "통지 상태", draftedAt: "초안 작성",
+  sentAt: "발송", approvedBy: "승인자",
+  actualEta: "실제 입항", actualEtd: "실제 출항",
+  etaDiffHours: "입항 편차(h)", etdDiffHours: "출항 편차(h)",
+  exposureLevel: "노출 등급", assessedAt: "판정 시각",
+  predictedDelayDays: "예측 지연(일)", actualDelayDays: "실제 지연(일)",
+  assessmentOutcome: "판정 결과",
 };
 
 function fmt(value: string | null | undefined): string {
