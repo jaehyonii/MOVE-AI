@@ -15,8 +15,10 @@
 
 # next.js
 /.next/
-/.vinext/
 /out/
+
+# 타입체크 캐시. 빌드마다 바뀌어 diff 만 더럽힌다.
+*.tsbuildinfo
 
 # misc
 .DS_Store

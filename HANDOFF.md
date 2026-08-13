@@ -280,7 +280,37 @@ GCS 객체는 이어붙일 수 없어서 **레코드 하나를 객체 하나로*
 없으면 로그가 아니라 쓰레기다. 빈도순으로 낸다 — 다음에 뭘 만들지를
 감이 아니라 횟수로 정하기 위해서다.
 
-### H. web (Next.js) — 뼈대만 있다
+### H-완료. web (Next.js) — 배포됨
+
+`glovis-risk-copilot/` 를 `web/` 으로 옮기고 Cloud Run 에 배포했다.
+공개 URL: `https://pctc-web-x6qt3kvraq-uc.a.run.app`
+
+**받은 코드는 Cloud Run 용이 아니었다.** `vinext`(Cloudflare Workers)
++ `.openai/hosting.json` 으로 OpenAI Sites 스타터였다. `next build` 가 아니라
+Workers 번들을 만들고 진입점이 `worker/index.ts` 라, Dockerfile 의 전제
+(npm + standalone + `node server.js`)가 전부 어긋났다. 사용자 결정에 따라
+표준 Next.js 16 + `output: "standalone"` 으로 갈아끼웠다
+(vinext/Cloudflare/D1/drizzle/OpenAI 인증 헬퍼 제거).
+
+**UI 는 전부 목업이었고, 지표 절반이 백엔드에 근거가 없었다.** 종합 위기
+지수 86/100, 신뢰도 92%, ETA +3~6일, "즉시 검토 필요" — 우리 API 는 이 중
+무엇도 만들지 않는다(위험 점수·확률은 산출하지 않고, 지연은 하한선만,
+확신은 confirmed/estimated 두 값). 화면에 남겨두면 프런트가 지어내야 하므로
+걷어내고 API 가 실제로 주는 것으로 바꿨다: 조회 항목, 결과 건수, 라우팅
+출처·확신, 최소 지연, 확신 표기, 계산의 전제(note).
+
+**배포에서만 드러났을 버그를 로컬에서 잡았다.** `lib/chatbot.ts` 가
+`process.env.CHATBOT_URL` 을 모듈 최상단에서 읽고 있었다. 번들 시점 값이
+상수로 굳는데 Cloud Run 의 `--set-env-vars` 는 런타임 주입이라, 컨테이너
+안에서 기본값 `http://127.0.0.1:8000` 으로 나가 전 요청이 `fetch failed` 로
+죽는다. 그 메시지는 설정 문제라는 걸 전혀 알려주지 않는다. 호출 시점 읽기로
+바꾸고, 실패 메시지에 대상 URL 을 실었다.
+
+`deploy/smoke_web.py` 가 배포에서만 달라지는 것을 본다 — 런타임 env 주입,
+메타데이터 서버 ID 토큰, chatbot URL 이 브라우저로 새지 않는지, 걷어낸
+목업 지표가 정말 없는지. 실측 전 항목 통과.
+
+### H-기존(참고). web 뼈대 시절 메모
 
 `web/` 에 Dockerfile·프록시 라우트·chatbot 클라이언트만 있고 **실제 UI
 코드는 아직 없다**(사용자가 붙여넣을 예정). 코드가 들어오면 확인할 것:
