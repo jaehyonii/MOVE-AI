@@ -220,6 +220,9 @@ def promote(g: Graph, article: Article, result: ExtractionResult, *,
         "hasPropagationType": result.propagation_type,
         "eventStart": _iso(start),
         "certaintyLevel": result.certainty_level,
+        # 출처 검증은 모든 기사가 합쳐진 뒤 결정론적으로 다시 계산한다.
+        # 개별 기사 단계에서 verified 로 올리면 첫 기사 한 건만으로 확정된다.
+        "verificationState": "candidate",
     }
     if end is not None:
         props["eventEnd"] = _iso(end)
@@ -236,7 +239,12 @@ def promote(g: Graph, article: Article, result: ExtractionResult, *,
         # 못 찾아도 기각하지 않는다. 클러스터는 사건 성립의 필수 조건이
         # 아니라 묶음 메타데이터이고, 없으면 E2b 가 사건 자체를 검사한다.
 
-    event_uri = f"EVT_{_slug(found.uri)}_{start.strftime('%Y%m%d')}"
+    # 같은 지점·같은 날에도 파업과 충돌은 서로 다른 사건이다. 개체와 날짜만
+    # 쓰면 두 사건의 기사가 한 URI에 합쳐져 A3 복수 출처를 거짓으로 통과한다.
+    event_uri = (
+        f"EVT_{_slug(found.uri)}_{_slug(result.observed_type)}_"
+        f"{start.strftime('%Y%m%d')}"
+    )
     out.event_uri = event_uri
     out.duplicate = _event_exists(g, event_uri)
 
@@ -252,6 +260,8 @@ def promote(g: Graph, article: Article, result: ExtractionResult, *,
         "sourceName": article.domain, "sourceTier": article.sourceTier}))
     instances.append((_article_uri(article.url), "NewsArticle", {
         "headline": article.title[:200],
+        "articleUrl": article.url,
+        "evidenceQuote": result.evidence_span[:500],
         "publishedBy": source_uri,
         "publishedAt": _iso(_parse_dt(article.seendate) or start),
         "reportsEvent": event_uri,

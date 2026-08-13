@@ -69,8 +69,10 @@ def main() -> int:
     # 이 한 건이 통과하면 CHATBOT_URL 주입과 ID 토큰 발급이 둘 다 된 것이다.
     print("\n2. chatbot 연동 (런타임 env + 메타데이터 ID 토큰)")
     events = call(base, "/api/events")
-    check("사건 목록 조회", isinstance(events, list) and len(events) > 0,
-          f"{len(events)}건" if isinstance(events, list) else str(events)[:80])
+    # 운영 모드에서 0건은 정상이다. 검증을 통과한 진행 중 사건이 없다는 뜻이며,
+    # 합성 사건으로 채우지 않는 것이 요구사항이다.
+    check("사건 목록 조회", isinstance(events, list),
+          f"검증 사건 {len(events)}건" if isinstance(events, list) else str(events)[:80])
 
     # --- 3. 판정 경로 ----------------------------------------------------
     print("\n3. 판정")

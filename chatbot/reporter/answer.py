@@ -23,6 +23,8 @@ COLUMN_LABELS = {
     "eta": "입항 예정", "cargoType": "화물", "units": "대수",
     "destName": "최종 수요지", "certainty": "확신 수준", "headline": "표제",
     "sourceName": "출처", "sourceTier": "신뢰 등급", "publishedAt": "게재 시각",
+    "articleUrl": "원문", "evidenceQuote": "근거 발췌", "sourceCount": "독립 출처",
+    "verificationState": "검증 상태",
     "observedType": "관측 유형", "targetName": "영향 지점",
     "eventStart": "시작", "eventEnd": "종료", "eventStatus": "상태",
     "clusterLabel": "클러스터", "lifecycleState": "수명주기",

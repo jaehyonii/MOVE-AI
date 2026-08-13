@@ -47,12 +47,14 @@ class Article:
     seendate: str
     sourceTier: int
     matched_terms: list[str]
+    body: str = ""
 
     def to_dict(self) -> dict:
         return {
             "url": self.url, "title": self.title, "domain": self.domain,
             "language": self.language, "seendate": self.seendate,
             "sourceTier": self.sourceTier, "matched_terms": self.matched_terms,
+            "body": self.body,
             "collector": "gdelt",
         }
 

@@ -367,14 +367,18 @@ TEMPLATES: dict[str, TemplateDef] = {
         title="사건 근거 기사",
         params={"event": "DisruptionEvent"},
         sparql="""
-        SELECT ?headline ?sourceName ?sourceTier ?publishedAt WHERE {
+        SELECT ?headline ?sourceName ?sourceTier ?publishedAt
+               ?articleUrl ?evidenceQuote WHERE {
           ?article pctc:reportsEvent pctc:%(event)s ;
                    pctc:headline ?headline ;
                    pctc:publishedAt ?publishedAt ;
                    pctc:publishedBy ?source .
           ?source pctc:sourceName ?sourceName ; pctc:sourceTier ?sourceTier .
+          OPTIONAL { ?article pctc:articleUrl ?articleUrl }
+          OPTIONAL { ?article pctc:evidenceQuote ?evidenceQuote }
         } ORDER BY ?sourceTier ?publishedAt""",
-        columns=["headline", "sourceName", "sourceTier", "publishedAt"],
+        columns=["headline", "sourceName", "sourceTier", "publishedAt",
+                 "articleUrl", "evidenceQuote"],
         when="특정 사건의 근거 기사·출처를 묻는 질문. '뭘 보고 그렇게 판단했냐'.",
     ),
 
@@ -477,13 +481,17 @@ TEMPLATES: dict[str, TemplateDef] = {
         params={},
         sparql="""
         SELECT ?eventLabel ?observedType ?targetName ?eventStart ?eventEnd
-               ?eventStatus ?clusterLabel ?lifecycleState WHERE {
+               ?eventStatus ?clusterLabel ?lifecycleState
+               (COUNT(DISTINCT ?source) AS ?sourceCount) WHERE {
           ?event a pctc:DisruptionEvent ;
                  rdfs:label ?eventLabel ;
                  pctc:affects ?target ;
                  pctc:eventStart ?eventStart ;
-                 pctc:eventEnd ?eventEnd ;
                  pctc:eventStatus ?eventStatus .
+          OPTIONAL { ?event pctc:eventEnd ?eventEnd }
+          OPTIONAL { ?event pctc:verificationState ?verificationState }
+          FILTER(!BOUND(?verificationState) || ?verificationState = "verified")
+          FILTER(?eventStatus != "resolved")
           ?target pctc:placeName ?targetName .
           ?event a ?observedType .
           ?observedType rdfs:subClassOf pctc:DisruptionEvent .
@@ -491,9 +499,16 @@ TEMPLATES: dict[str, TemplateDef] = {
             ?event pctc:belongsToCluster ?cluster .
             ?cluster rdfs:label ?clusterLabel ; pctc:lifecycleState ?lifecycleState .
           }
-        } ORDER BY ?eventStart""",
+          OPTIONAL {
+            ?article pctc:reportsEvent ?event ; pctc:publishedBy ?source .
+          }
+        }
+        GROUP BY ?eventLabel ?observedType ?targetName ?eventStart ?eventEnd
+                 ?eventStatus ?clusterLabel ?lifecycleState
+        ORDER BY DESC(?eventStart)""",
         columns=["eventLabel", "observedType", "targetName", "eventStart",
-                 "eventEnd", "eventStatus", "clusterLabel", "lifecycleState"],
+                 "eventEnd", "eventStatus", "clusterLabel", "lifecycleState",
+                 "sourceCount"],
         when="특정 대상을 지목하지 않고 '지금 무슨 일이 있냐'를 묻는 질문. "
              "사건·지연·전망을 묻지 않고 현황만 훑는 경우.",
     ),

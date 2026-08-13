@@ -39,6 +39,9 @@ param(
     # web 은 Next.js 코드가 들어온 뒤에야 배포할 수 있다(package.json 필요).
     [ValidateSet("both", "chatbot", "web")]
     [string]$Service = "both",
+    # 검증된 뉴스 운영 그래프 갱신 주기(기본 30분).
+    [string]$NewsSchedule = "*/30 * * * *",
+    [switch]$SkipInitialNewsRefresh,
     [switch]$SkipSetup   # API/서비스계정/버킷 생성을 건너뛰고 배포만
 )
 
@@ -86,13 +89,16 @@ $ChatbotSaFull = "$ChatbotSa@$ProjectId.iam.gserviceaccount.com"
 $WebSaFull     = "$WebSa@$ProjectId.iam.gserviceaccount.com"
 # 버킷 이름은 전역 고유해야 한다. 프로젝트 ID 를 접두사로 붙인다.
 $LogBucket    = "$ProjectId-pctc-eval"
+$DataBucket   = "$ProjectId-pctc-data"
 
 Write-Host "프로젝트 : $ProjectId"
 Write-Host "Run 리전 : $Region"
 Write-Host "Vertex   : $VertexLocation"
 Write-Host "대상     : $Service"
 Write-Host "로그 버킷: gs://$LogBucket"
+Write-Host "데이터 버킷: gs://$DataBucket"
 Write-Host "기준 시각: $AsOf"
+Write-Host "뉴스 갱신: $NewsSchedule (Asia/Seoul)"
 
 if (-not $SkipSetup) {
 
@@ -103,6 +109,7 @@ if (-not $SkipSetup) {
             artifactregistry.googleapis.com `
             aiplatform.googleapis.com `
             storage.googleapis.com `
+            cloudscheduler.googleapis.com `
             --project $ProjectId
     }
 
@@ -165,6 +172,23 @@ if (-not $SkipSetup) {
             --member "serviceAccount:$ChatbotSaFull" `
             --role "roles/storage.objectAdmin" --project $ProjectId
     }
+
+    $dataBucketExists = Test-Exists { gcloud storage buckets describe "gs://$DataBucket" --project $ProjectId }
+    if (-not $dataBucketExists) {
+        Invoke-Step "운영 데이터 버킷 생성" {
+            gcloud storage buckets create "gs://$DataBucket" `
+                --project $ProjectId --location $Region `
+                --uniform-bucket-level-access
+        }
+    } else {
+        Write-Host "버킷 이미 있음: gs://$DataBucket" -ForegroundColor DarkGray
+    }
+
+    Invoke-Step "chatbot SA 에 운영 데이터 버킷 권한" {
+        gcloud storage buckets add-iam-policy-binding "gs://$DataBucket" `
+            --member "serviceAccount:$ChatbotSaFull" `
+            --role "roles/storage.objectAdmin" --project $ProjectId
+    }
 }
 
 # --- chatbot 배포 --------------------------------------------------------
@@ -184,8 +208,64 @@ if ($Service -in @("both", "chatbot")) {
             --cpu 1 --memory 1Gi --cpu-boost `
             --concurrency 20 `
             --timeout 120 `
-            --set-env-vars "GOOGLE_CLOUD_PROJECT=$ProjectId,GOOGLE_CLOUD_LOCATION=$VertexLocation,PCTC_AS_OF=$AsOf,PCTC_LOG_BUCKET=$LogBucket" `
+            --set-env-vars "GOOGLE_CLOUD_PROJECT=$ProjectId,GOOGLE_CLOUD_LOCATION=$VertexLocation,PCTC_AS_OF=$AsOf,PCTC_LOG_BUCKET=$LogBucket,PCTC_DATA_MODE=production,PCTC_GRAPH_BUCKET=$DataBucket,PCTC_GRAPH_OBJECT=graphs/production.ttl,PCTC_GRAPH_REFRESH_SECONDS=300" `
             --quiet
+    }
+
+    $ChatbotImage = (gcloud run services describe pctc-chatbot `
+        --project $ProjectId --region $Region `
+        --format "value(spec.template.spec.containers[0].image)").Trim()
+    if (-not $ChatbotImage) { throw "chatbot 컨테이너 이미지 URI를 얻지 못했다" }
+
+    Invoke-Step "실뉴스 갱신 Cloud Run Job 배포" {
+        gcloud run jobs deploy pctc-news-refresh `
+            --image $ChatbotImage `
+            --project $ProjectId --region $Region `
+            --service-account $ChatbotSaFull `
+            --command python `
+            --args "refresh_news.py,--timespan,1d,--limit,50,--fetch-body" `
+            --cpu 1 --memory 1Gi `
+            --task-timeout 20m --max-retries 1 `
+            --set-env-vars "GOOGLE_CLOUD_PROJECT=$ProjectId,GOOGLE_CLOUD_LOCATION=$VertexLocation,PCTC_DATA_MODE=production,PCTC_GRAPH_BUCKET=$DataBucket,PCTC_GRAPH_OBJECT=graphs/production.ttl,PCTC_LOG_BUCKET=$LogBucket" `
+            --quiet
+    }
+
+    Invoke-Step "Scheduler 에 뉴스 갱신 Job 호출 권한" {
+        gcloud run jobs add-iam-policy-binding pctc-news-refresh `
+            --project $ProjectId --region $Region `
+            --member "serviceAccount:$ChatbotSaFull" `
+            --role "roles/run.invoker" --quiet
+    }
+
+    $SchedulerName = "pctc-news-refresh-schedule"
+    $SchedulerUri = "https://run.googleapis.com/v2/projects/$ProjectId/locations/$Region/jobs/pctc-news-refresh`:run"
+    $schedulerExists = Test-Exists {
+        gcloud scheduler jobs describe $SchedulerName `
+            --project $ProjectId --location $Region
+    }
+    if ($schedulerExists) {
+        Invoke-Step "뉴스 갱신 Scheduler 업데이트" {
+            gcloud scheduler jobs update http $SchedulerName `
+                --project $ProjectId --location $Region `
+                --schedule $NewsSchedule --time-zone "Asia/Seoul" `
+                --uri $SchedulerUri --http-method POST `
+                --oauth-service-account-email $ChatbotSaFull --quiet
+        }
+    } else {
+        Invoke-Step "뉴스 갱신 Scheduler 생성" {
+            gcloud scheduler jobs create http $SchedulerName `
+                --project $ProjectId --location $Region `
+                --schedule $NewsSchedule --time-zone "Asia/Seoul" `
+                --uri $SchedulerUri --http-method POST `
+                --oauth-service-account-email $ChatbotSaFull --quiet
+        }
+    }
+
+    if (-not $SkipInitialNewsRefresh) {
+        Invoke-Step "최초 실뉴스 운영 그래프 생성" {
+            gcloud run jobs execute pctc-news-refresh `
+                --project $ProjectId --region $Region --wait
+        }
     }
 }
 
@@ -246,6 +326,9 @@ Write-Host "`n배포 완료" -ForegroundColor Green
 Write-Host "  web (공개)      : $WebUrl"
 Write-Host "  chatbot (비공개): $ChatbotUrl"
 Write-Host "  커버리지 로그   : gs://$LogBucket/eval/"
+Write-Host "  운영 그래프      : gs://$DataBucket/graphs/production.ttl"
+Write-Host "  뉴스 원문 보관   : gs://$DataBucket/articles/"
+Write-Host "  뉴스 갱신 주기   : $NewsSchedule (Asia/Seoul)"
 Write-Host ""
 Write-Host "chatbot 을 직접 확인하려면 (비공개라 토큰이 필요하다):"
 Write-Host '  $t = gcloud auth print-identity-token'
