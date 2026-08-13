@@ -206,6 +206,16 @@ pctc:PC_0142_4 a pctc:OperationEntity,
     pctc:plannedEta "2026-08-28T18:00:00"^^xsd:dateTime ;
     pctc:sequenceOrder 4 .
 
+pctc:PORT_KRPUS a pctc:GeoEntity,
+        pctc:Port ;
+    pctc:hasAlias "Busan",
+        "Port of Busan",
+        "부산신항" ;
+    pctc:hasLocode "KRPUS" ;
+    pctc:locatedIn pctc:KR ;
+    pctc:maxDraft 17.0 ;
+    pctc:placeName "부산항" .
+
 pctc:Plant a owl:Class ;
     rdfs:label "생산공장"@ko ;
     rdfs:subClassOf pctc:DemandPoint .
@@ -232,6 +242,11 @@ pctc:affects a owl:ObjectProperty ;
     rdfs:label "영향 대상"@ko ;
     rdfs:domain pctc:DisruptionEvent ;
     rdfs:range pctc:GeoEntity .
+
+pctc:articleUrl a owl:DatatypeProperty ;
+    rdfs:label "기사 원문 URL"@ko ;
+    rdfs:domain pctc:NewsArticle ;
+    rdfs:range xsd:anyURI .
 
 pctc:belongsToCluster a owl:FunctionalProperty,
         owl:ObjectProperty ;
@@ -351,6 +366,12 @@ pctc:eventStatus a owl:DatatypeProperty ;
     rdfs:label "사건 상태"@ko ;
     rdfs:comment "ongoing | resolved"@ko ;
     rdfs:domain pctc:DisruptionEvent ;
+    rdfs:range xsd:string .
+
+pctc:evidenceQuote a owl:DatatypeProperty ;
+    rdfs:label "사건 근거 발췌"@ko ;
+    rdfs:comment "기사에서 사건 구조화에 직접 사용한 짧은 원문 발췌"@ko ;
+    rdfs:domain pctc:NewsArticle ;
     rdfs:range xsd:string .
 
 pctc:hasAlias a owl:DatatypeProperty ;
@@ -496,6 +517,12 @@ pctc:transitsChokepoint a owl:ObjectProperty ;
     rdfs:range pctc:Chokepoint ;
     owl:propertyChainAxiom ( pctc:hasLeg pctc:hasTransit pctc:atChokepoint ) .
 
+pctc:verificationState a owl:DatatypeProperty ;
+    rdfs:label "검증 상태"@ko ;
+    rdfs:comment "candidate | verified | rejected"@ko ;
+    rdfs:domain pctc:DisruptionEvent ;
+    rdfs:range xsd:string .
+
 pctc:vesselName a owl:DatatypeProperty ;
     rdfs:label "선명"@ko ;
     rdfs:domain pctc:Vessel ;
@@ -531,10 +558,6 @@ pctc:Canal a owl:Class ;
 pctc:DE a pctc:Country,
         pctc:GeoEntity ;
     pctc:placeName "독일" .
-
-pctc:KR a pctc:Country,
-        pctc:GeoEntity ;
-    pctc:placeName "대한민국" .
 
 pctc:LANE_FE_EU a pctc:NetworkEntity,
         pctc:TradeLane ;
@@ -727,6 +750,10 @@ pctc:EVT_SUEZ_20260805 a pctc:DisruptionEvent,
         "수에즈 제한",
         "수에즈 통항 통제" .
 
+pctc:KR a pctc:Country,
+        pctc:GeoEntity ;
+    pctc:placeName "대한민국" .
+
 pctc:MALACCA a pctc:Chokepoint,
         pctc:GeoEntity,
         pctc:Strait ;
@@ -895,10 +922,6 @@ pctc:Country a owl:Class ;
     rdfs:label "국가"@ko ;
     rdfs:subClassOf pctc:GeoEntity .
 
-pctc:NewsArticle a owl:Class ;
-    rdfs:label "뉴스 기사"@ko ;
-    rdfs:subClassOf pctc:EvidenceEntity .
-
 pctc:ChokepointTransit a owl:Class ;
     rdfs:label "요충지 통과"@ko ;
     rdfs:comment "(구간, 요충지) 쌍의 구체화. 한 구간이 복수 요충지를 지나므로 분리했다"@ko ;
@@ -918,6 +941,10 @@ pctc:Cargo a owl:Class ;
     rdfs:label "화물"@ko ;
     rdfs:subClassOf pctc:DemandEntity .
 
+pctc:NewsArticle a owl:Class ;
+    rdfs:label "뉴스 기사"@ko ;
+    rdfs:subClassOf pctc:EvidenceEntity .
+
 pctc:Vessel a owl:Class ;
     rdfs:label "선박"@ko ;
     rdfs:subClassOf pctc:OperationEntity .
@@ -932,10 +959,6 @@ pctc:Voyage a owl:Class ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
             owl:onProperty pctc:performedBy ],
         pctc:OperationEntity .
-
-pctc:Port a owl:Class ;
-    rdfs:label "항만"@ko ;
-    rdfs:subClassOf pctc:GeoEntity .
 
 pctc:RouteLeg a owl:Class ;
     rdfs:label "항로 구간"@ko ;
@@ -959,6 +982,10 @@ pctc:Chokepoint a owl:Class ;
 pctc:NetworkEntity a owl:Class ;
     rdfs:label "네트워크 개체"@ko .
 
+pctc:Port a owl:Class ;
+    rdfs:label "항만"@ko ;
+    rdfs:subClassOf pctc:GeoEntity .
+
 pctc:OperationEntity a owl:Class ;
     rdfs:label "운항 개체"@ko .
 
@@ -967,13 +994,13 @@ pctc:PortCall a owl:Class ;
     rdfs:comment "Voyage-Port 사이 n항 관계의 구체화"@ko ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty pctc:callsAt ],
+            owl:onProperty pctc:partOfVoyage ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
             owl:onProperty pctc:sequenceOrder ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty pctc:partOfVoyage ],
+            owl:onProperty pctc:callsAt ],
         pctc:OperationEntity .
 
 pctc:DisruptionEvent a owl:Class ;

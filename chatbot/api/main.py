@@ -10,16 +10,15 @@ PCTC 해상교란 진단 — HTTP 서비스
 판정이 전송 계층으로 샌 것이다(`reporter/answer.py`·`templates/derive.py`
 와 같은 금지 구역이다).
 
-## 그래프를 시작할 때 한 번만 만든다
+## 운영 그래프는 주기적으로 안전하게 교체한다
 
-빌드가 수 초 걸리기도 하지만 그보다 중요한 이유는 일관성이다. 요청마다
-다시 만들면 같은 질문에 다른 답이 나올 여지가 생기고, 그 차이는 로그에
-드러나지 않는다.
+데모 모드는 시작할 때 고정 그래프를 한 번 만든다. 운영 모드는 GCS에 게시된
+검증 그래프의 버전을 일정 주기로 확인하고, 새 파일의 파싱이 성공했을 때만
+메모리 그래프를 원자적으로 교체한다. 갱신 실패 시에는 직전 정상 그래프를
+계속 사용한다.
 
-만든 뒤에는 아무도 그래프에 쓰지 않는다(사건 승격은 `ingest.py` 배치의
-일이지 요청 경로의 일이 아니다). 읽기 전용이므로 요청 간에 공유해도
-잠금이 필요 없다. **워커는 1개로 둔다** — 워커마다 그래프 사본이 생기고,
-커버리지 로그(jsonl)에 여러 프로세스가 동시에 append 하게 된다.
+사건 적재는 `refresh_news.py` 배치의 일이지 요청 경로의 일이 아니다. 요청
+경로에서는 읽기 전용 그래프만 공유하므로 잠금이 필요 없다.
 """
 
 from __future__ import annotations
@@ -31,9 +30,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-import ask
+import graphstore
 import logsink
 import paths
+import production
+import verification
 from api import schemas
 from llm import client as llm_client
 from reporter import answer as answer_renderer
@@ -50,9 +51,11 @@ async def lifespan(app: FastAPI):
     for directory in (paths.EVAL_DIR, paths.OUT_DIR):
         directory.mkdir(parents=True, exist_ok=True)
 
-    app.state.graph = ask.build_graph()
+    app.state.graph_cache = graphstore.GraphCache()
+    app.state.graph = app.state.graph_cache.get(force=True)
     yield
     app.state.graph = None
+    app.state.graph_cache = None
 
 
 app = FastAPI(
@@ -71,9 +74,11 @@ app = FastAPI(
 
 
 def _graph(request: Request):
-    graph = getattr(request.app.state, "graph", None)
+    cache = getattr(request.app.state, "graph_cache", None)
+    graph = cache.get() if cache is not None else getattr(request.app.state, "graph", None)
     if graph is None:
         raise HTTPException(status_code=503, detail="그래프가 아직 준비되지 않았다")
+    request.app.state.graph = graph
     return graph
 
 
@@ -96,7 +101,8 @@ def _resolve_model(name: str | None) -> str:
     return name
 
 
-def _to_response(ans: dispatch.Answer, elapsed_ms: int) -> schemas.AskResponse:
+def _to_response(ans: dispatch.Answer, elapsed_ms: int,
+                 graph) -> schemas.AskResponse:
     decision = None
     columns: list[str] = []
     note = ""
@@ -133,6 +139,8 @@ def _to_response(ans: dispatch.Answer, elapsed_ms: int) -> schemas.AskResponse:
         matched_on=ans.matched_on,
         columns=columns,
         rows=ans.rows,
+        evidence=[schemas.EvidenceOut(**item) for item in verification.evidence_for_answer(
+            graph, ans.entity_uri, ans.rows)],
         row_count=len(ans.rows),
         note=note,
         failure=failure,
@@ -151,6 +159,7 @@ def health(request: Request) -> schemas.HealthResponse:
     구분해 주지 않으면 아무도 눈치채지 못한다.
     """
     graph = _graph(request)
+    cache = request.app.state.graph_cache
     return schemas.HealthResponse(
         status="ok",
         triples=len(graph),
@@ -161,6 +170,14 @@ def health(request: Request) -> schemas.HealthResponse:
         default_model=llm_client.DEFAULT_MODEL,
         known_models=sorted(llm_client.KNOWN_MODELS),
         log_sink=logsink.describe(),
+        data_mode=cache.mode,
+        graph_source=(graphstore.describe()
+                      if cache.mode == "production" else "demo-fixtures"),
+        graph_version=cache.graph_version,
+        graph_refresh_error=cache.last_error,
+        event_data="verified-news" if cache.mode == "production" else "synthetic",
+        operation_data="synthetic",
+        synthetic_data=True,
     )
 
 
@@ -188,7 +205,8 @@ def templates() -> list[schemas.TemplateOut]:
 @app.get("/events", tags=["조회"])
 def events(request: Request) -> list[dict[str, str | None]]:
     """지금 그래프에 있는 사건. 무엇을 물어볼 수 있는지의 실제 목록이다."""
-    return registry.run(_graph(request), "ACTIVE_EVENTS")
+    return verification.active_events(
+        _graph(request), require_verified=production.data_mode() == "production")
 
 
 @app.post("/ask", response_model=schemas.AskResponse, tags=["진단"])
@@ -203,10 +221,11 @@ def post_ask(request: Request, body: schemas.AskRequest) -> schemas.AskResponse:
     """
     model = _resolve_model(body.model)
     started = time.perf_counter()
-    ans = dispatch.answer(_graph(request), body.question,
+    graph = _graph(request)
+    ans = dispatch.answer(graph, body.question,
                           use_llm=body.use_llm, model=model)
     elapsed_ms = int((time.perf_counter() - started) * 1000)
-    return _to_response(ans, elapsed_ms)
+    return _to_response(ans, elapsed_ms, graph)
 
 
 @app.exception_handler(Exception)

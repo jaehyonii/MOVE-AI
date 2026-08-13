@@ -21,15 +21,14 @@ import argparse
 import sys
 from collections import Counter
 
-import build_ontology as bo
-from collector import gdelt, sources, store
+from collector import content, gdelt, sources, store
 from collector import search_terms as terms_module
-from scenarios import fake_events
+import production
 
 
 def build_graph():
-    """질의응답과 같은 그래프를 쓴다(베이스 + 가짜 사건 오버레이)."""
-    return fake_events.apply_to(bo.build()).graph
+    """실뉴스 검색어를 만들기 위한 운영 기준 그래프를 반환한다."""
+    return production.reference_graph()
 
 
 def show_terms(terms, limit: int | None = None) -> None:
@@ -76,6 +75,8 @@ def main() -> int:
                     help="배치당 최대 기사 수 (GDELT 상한 250)")
     ap.add_argument("--max-batches", type=int,
                     help="상위 N개 배치만 수집 (가중치 높은 쪽부터)")
+    ap.add_argument("--fetch-body", action="store_true",
+                    help="원문 페이지에서 메타 설명과 본문 문단을 보강")
     args = ap.parse_args()
 
     if args.stats:
@@ -119,6 +120,13 @@ def main() -> int:
     if not articles:
         print("\n수집된 기사가 없다.")
         return 1 if errors else 0
+
+    if args.fetch_body:
+        body_errors = content.enrich(articles)
+        with_body = sum(bool(a.body) for a in articles)
+        print(f"\n본문 보강 {with_body}/{len(articles)}건")
+        if body_errors:
+            print(f"본문을 읽지 못한 기사 {len(body_errors)}건", file=sys.stderr)
 
     new, dup = store.save(articles)
     print(f"\n수집 {len(articles)}건 -> 신규 {new}건 / 기존 중복 {dup}건")

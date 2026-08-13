@@ -44,6 +44,8 @@ const COLUMN_LABELS: Record<string, string> = {
   eta: "입항 예정", cargoType: "화물", units: "대수",
   destName: "최종 수요지", certainty: "확신 수준", headline: "표제",
   sourceName: "출처", sourceTier: "신뢰 등급", publishedAt: "게재 시각",
+  articleUrl: "원문", evidenceQuote: "근거 발췌", sourceCount: "독립 출처",
+  verificationState: "검증 상태",
   observedType: "관측 유형", targetName: "영향 지점",
   eventStart: "시작", eventEnd: "종료", eventStatus: "상태",
   clusterLabel: "클러스터", lifecycleState: "수명주기",
@@ -67,6 +69,8 @@ type EvidenceCard = {
   badge: string;
   title: string;
   details: string[];
+  quote?: string;
+  url?: string;
 };
 
 const EVIDENCE_TITLE_KEYS = [
@@ -89,6 +93,15 @@ function evidenceValue(key: string, value: string | null): string {
 }
 
 function evidenceCards(answer: AskResponse): EvidenceCard[] {
+  if (answer.evidence?.length) {
+    return answer.evidence.slice(0, 3).map((item) => ({
+      badge: item.sourceTier === "1" ? "공식" : "기사",
+      title: item.headline,
+      details: [item.sourceName, fmt(item.publishedAt), `${item.sourceTier}등급 출처`],
+      quote: item.evidenceQuote ?? undefined,
+      url: item.articleUrl ?? undefined,
+    }));
+  }
   return answer.rows.slice(0, 3).map((row, index) => {
     const titleKey = EVIDENCE_TITLE_KEYS.find((key) => row[key]);
     const details = EVIDENCE_DETAIL_KEYS
@@ -100,6 +113,8 @@ function evidenceCards(answer: AskResponse): EvidenceCard[] {
       badge: row.headline ? "기사" : row.clauseRef ? "약관" : "데이터",
       title: titleKey ? fmt(row[titleKey]) : `확인된 근거 ${index + 1}`,
       details,
+      quote: row.evidenceQuote ?? undefined,
+      url: row.articleUrl ?? undefined,
     };
   });
 }
@@ -388,6 +403,7 @@ export default function Home() {
     () => events.find((e) => String(e.eventLabel) === activeId) ?? null,
     [events, activeId],
   );
+  const isVerifiedNews = activeEvent?.verificationState === "verified";
   const key = activeId ?? "__none__";
   const activeMessages = useMemo(
     () => messagesByEvent[key] ?? [], [messagesByEvent, key],
@@ -445,6 +461,9 @@ export default function Home() {
   const lastAnswer = answers[answers.length - 1] ?? null;
   const lastEvidenceCards = lastAnswer ? evidenceCards(lastAnswer) : [];
   const lastEvidencePath = lastAnswer ? evidencePath(lastAnswer) : [];
+  const lastEvidenceCount = lastAnswer
+    ? (lastAnswer.evidence?.length || lastAnswer.row_count)
+    : 0;
 
   return (
     <>
@@ -523,27 +542,38 @@ export default function Home() {
             {events.map((e) => {
               const label = String(e.eventLabel);
               return (
-                <button
-                  key={label}
-                  className={`project-card ${label === activeId ? "active" : ""}`}
-                  onClick={() => { setActiveId(label); setMobileProjectsOpen(false); }}
-                >
-                  <span className="status-dot" />
-                  <span className="project-card-copy">
-                    <strong>{label}</strong>
-                    <small>{fmt(e.observedType)}</small>
-                  </span>
-                  <span className="project-card-meta">
-                    <small>{fmt(e.eventStart).slice(0, 10)}</small>
-                  </span>
-                </button>
+                <div className="project-card-entry" key={e.eventUri ?? label}>
+                  <button
+                    className={`project-card ${label === activeId ? "active" : ""}`}
+                    onClick={() => { setActiveId(label); setMobileProjectsOpen(false); }}
+                  >
+                    <span className="status-dot" />
+                    <span className="project-card-copy">
+                      <strong>{label}</strong>
+                      <small>{fmt(e.sourceName ?? e.observedType)}</small>
+                    </span>
+                    <span className="project-card-meta">
+                      <b>{e.sourceCount ? `${e.sourceCount}개 출처` : "데모"}</b>
+                      <small>{fmt(e.publishedAt ?? e.eventStart).slice(0, 10)}</small>
+                    </span>
+                  </button>
+                  {e.articleUrl && (
+                    <a
+                      className="project-source-link"
+                      href={e.articleUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`${label} 원문 기사 열기`}
+                    >원문 보기 ↗</a>
+                  )}
+                </div>
               );
             })}
           </div>
 
           <div className="sidebar-footer">
-            <span>합성 데이터 기반</span>
-            <small>실제 운항 판단에 쓰지 않는다.</small>
+            <span>운영 모드에서는 검증된 뉴스만 표시</span>
+            <small>운항·화물 데이터는 합성이며 실제 운항 판단에 쓰지 않는다.</small>
           </div>
         </aside>
 
@@ -580,6 +610,21 @@ export default function Home() {
                       {fmt(activeEvent.eventStart)} ~ {fmt(activeEvent.eventEnd)}
                     </span>
                   </div>
+                  {activeEvent.sourceName && (
+                    <div className="event-source">
+                      <span>
+                        <strong>{isVerifiedNews ? "출처 검증 완료" : "데모 사건"}</strong>
+                        {` · ${fmt(activeEvent.sourceName)}`}
+                        {activeEvent.sourceCount && ` · 독립 출처 ${activeEvent.sourceCount}개`}
+                        {activeEvent.publishedAt && ` · ${fmt(activeEvent.publishedAt)}`}
+                      </span>
+                      {activeEvent.articleUrl && (
+                        <a href={activeEvent.articleUrl} target="_blank" rel="noreferrer">
+                          원문 기사 보기 ↗
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </div>
               </article>
             )}
@@ -669,25 +714,25 @@ export default function Home() {
             </p>
           ) : (
             <>
-              <section className={`evidence-status ${lastAnswer.row_count === 0 ? "is-empty" : ""}`}>
+              <section className={`evidence-status ${lastEvidenceCount === 0 ? "is-empty" : ""}`}>
                 <div className="evidence-status-icon" aria-hidden="true">
-                  {lastAnswer.row_count > 0 ? "✓" : "!"}
+                  {lastEvidenceCount > 0 ? "✓" : "!"}
                 </div>
                 <div>
                   <strong>
-                    {lastAnswer.row_count > 0
-                      ? `답변 근거 ${lastAnswer.row_count}건 확인`
+                    {lastEvidenceCount > 0
+                      ? `${isVerifiedNews ? "검증된" : "데모"} 근거 ${lastEvidenceCount}건`
                       : "직접 근거를 찾지 못했습니다"}
                   </strong>
                   <p>{lastAnswer.decision?.template_title ?? "답변 근거 조회"}</p>
                 </div>
               </section>
 
-              {lastAnswer.row_count > 0 ? (
+              {lastEvidenceCount > 0 ? (
                 <>
                   <section className="insight-section">
                     <div className="section-title">
-                      <h3>확인된 근거</h3>
+                      <h3>{isVerifiedNews ? "검증된 뉴스 근거" : "데모 근거"}</h3>
                       <span>최대 3건 표시</span>
                     </div>
                     <div className="evidence-list">
@@ -699,11 +744,17 @@ export default function Home() {
                           </div>
                           <strong>{item.title}</strong>
                           {item.details.length > 0 && <p>{item.details.join(" · ")}</p>}
+                          {item.quote && <blockquote>“{item.quote}”</blockquote>}
+                          {item.url && (
+                            <a href={item.url} target="_blank" rel="noreferrer">
+                              원문 확인 ↗
+                            </a>
+                          )}
                         </article>
                       ))}
                     </div>
-                    {lastAnswer.row_count > 3 && (
-                      <p className="evidence-more">나머지 {lastAnswer.row_count - 3}건은 답변 표에서 확인할 수 있습니다.</p>
+                    {lastEvidenceCount > 3 && (
+                      <p className="evidence-more">나머지 {lastEvidenceCount - 3}건은 답변과 보고서에서 확인할 수 있습니다.</p>
                     )}
                   </section>
 
@@ -719,6 +770,12 @@ export default function Home() {
                         ))}
                       </div>
                     </section>
+                  )}
+                  {lastAnswer.row_count === 0 && (
+                    <div className="evidence-caution evidence-caution-inline">
+                      <strong>사건 근거는 확인됐지만 영향 경로 결과는 0건입니다.</strong>
+                      <p>영향이 없다는 뜻이 아니라 현재 운항 그래프와 연결된 결과가 없다는 뜻입니다.</p>
+                    </div>
                   )}
                 </>
               ) : (
@@ -808,6 +865,20 @@ export default function Home() {
                   <div className="report-answer" key={i}>
                     <h3>{a.decision?.template_title} — {a.row_count}건</h3>
                     {a.row_count > 0 && <ResultTable columns={a.columns} rows={a.rows} />}
+                    {a.evidence?.length > 0 && (
+                      <div className="report-evidence-list">
+                        {a.evidence.slice(0, 5).map((source, sourceIndex) => (
+                          <div key={`${source.headline}-${sourceIndex}`}>
+                            <span>{source.sourceTier === "1" ? "공식" : "기사"}</span>
+                            <div>
+                              <strong>{source.headline}</strong>
+                              <small>{source.sourceName} · {fmt(source.publishedAt)}</small>
+                              {source.articleUrl && <p>{source.articleUrl}</p>}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     {a.note && <p className="answer-note"><Emphasized text={a.note} /></p>}
                   </div>
                 ))}
@@ -829,8 +900,11 @@ export default function Home() {
                 <span>Evidence-backed logistics intelligence</span>
               </div>
               <p>
-                합성 데이터로 생성된 AI 초안입니다. 외부 전달 전 출처와 수치를 다시
-                확인하세요.
+                {isVerifiedNews
+                  ? "뉴스 사건은 교차검증된 출처를 사용합니다. "
+                  : "현재 사건은 화면 검증용 데모 데이터입니다. "}
+                운항·화물 정보는 합성 데이터이므로
+                외부 전달 전 원문과 수치를 다시 확인하세요.
               </p>
               <span>조회 {answers.length}건</span>
             </footer>

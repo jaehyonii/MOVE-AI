@@ -60,6 +60,17 @@ class FailureOut(BaseModel):
     detail: str
 
 
+class EvidenceOut(BaseModel):
+    """답변 판단에 연결된 실제 기사 근거."""
+
+    headline: str
+    sourceName: str
+    sourceTier: str
+    publishedAt: str
+    articleUrl: str | None = None
+    evidenceQuote: str | None = None
+
+
 class AskResponse(BaseModel):
     question: str
     ok: bool = Field(description="실패 없이 조회까지 갔는가. 0건도 true 다.")
@@ -69,6 +80,9 @@ class AskResponse(BaseModel):
         default=None, description="질문 표기가 실제로 매칭된 그래프상 표기")
     columns: list[str] = []
     rows: list[dict[str, str | None]] = []
+    evidence: list[EvidenceOut] = Field(
+        default_factory=list,
+        description="답변에 연결된 기사 출처. 원문 URL과 사건 근거 발췌 포함")
     row_count: int = 0
     note: str = Field(
         default="",
@@ -101,6 +115,12 @@ class HealthResponse(BaseModel):
     log_sink: str = Field(
         description="커버리지 로그가 실제로 쌓이는 곳. 컨테이너 로컬 경로면 "
                     "인스턴스가 죽을 때 함께 사라진다는 뜻이다.")
+    data_mode: str = Field(description="demo | production")
+    graph_source: str
+    graph_version: str
+    graph_refresh_error: str = ""
+    event_data: str = Field(description="synthetic | verified-news")
+    operation_data: str = Field(description="현재는 synthetic")
     synthetic_data: bool = Field(
         default=True,
-        description="그래프는 합성 데이터다. 실제 운항 판단에 쓰지 않는다.")
+        description="운항·화물까지 모두 실데이터인지 여부. 현재는 항상 true다.")
