@@ -20,7 +20,7 @@ export async function GET() {
     const detail = e instanceof Error ? e.message : String(e);
     console.error("chatbot /events 실패:", detail);
     return NextResponse.json(
-      { error: "진단 서비스에 연결하지 못했다", detail },
+      { error: "진단 서비스에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요." },
       { status: 502 },
     );
   }
