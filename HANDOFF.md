@@ -79,8 +79,23 @@ docker compose up --build
 ### Cloud Run 배포
 
 ```powershell
-.\deploy\deploy.ps1 -ProjectId <프로젝트> -Region us-central1
+.\deploy\deploy.ps1 -ProjectId <프로젝트> -Region us-central1 -Service chatbot
 ```
+
+`-Service` 는 `both`(기본) / `chatbot` / `web`. web 은 Next.js 코드가
+들어온 뒤에야 배포된다(§4-H).
+
+`-Region`(Cloud Run)과 `-VertexLocation`(모델 호출)은 **다른 축이다.**
+`KNOWN_MODELS` 는 us-central1 에서 실호출로 확인한 목록이라, Cloud Run 을
+서울로 옮겨도 Vertex 는 us-central1 로 둔다. 섞으면 "list_models 에 뜨는데
+404" 로 나온다.
+
+**`.ps1` 은 UTF-8 BOM 이 있어야 한다.** PowerShell 5.1 은 BOM 없는 파일을
+ANSI 로 읽어 한글 주석이 깨지고, 증상은 인코딩이 아니라
+`Missing ')' in function parameter list` 같은 엉뚱한 파서 오류로 나온다.
+같은 이유로 `$ErrorActionPreference='Stop'` 아래에서는 네이티브 명령의
+stderr 가 `2>$null` 을 써도 스크립트를 죽인다 — 존재 확인은 `Test-Exists`
+처럼 `$LASTEXITCODE` 만 보고 판단한다. 둘 다 이 배포에서 실제로 겪었다.
 
 ```
 브라우저 --(공개)--> web --(ID 토큰)--> chatbot --> Vertex AI
@@ -98,6 +113,36 @@ docker compose up --build
 
 ADC 파일 마운트는 **로컬 전용**이다. Cloud Run 에서는 런타임 서비스 계정이
 대신하므로 `GOOGLE_ADC_FILE` 이 필요 없다(대신 그 SA 에 `roles/aiplatform.user`).
+
+#### 실배포 확인 (2026-08-13)
+
+`project-7ce2326e-286d-42ad-936` / us-central1 에 chatbot 배포·검증 완료.
+
+```powershell
+python deploy\smoke.py https://pctc-chatbot-x6qt3kvraq-uc.a.run.app
+```
+
+스모크 8종 전부 통과. 로컬에서 통과한 것을 다시 세는 게 아니라
+**배포에서만 달라지는 것**을 본다:
+
+| 검사 | 결과 |
+|---|---|
+| 토큰 없이는 거부 | HTTP 403 |
+| PORT 바인딩 + 그래프 빌드 | 1082 트리플 / 템플릿 13종 |
+| Vertex 자격증명 (ADC 파일 없이 런타임 SA 로) | 성공 |
+| 로그 sink 가 GCS | `gs://...-pctc-eval/eval` |
+| LLM 라우팅 (폴백 아님) | 1581ms |
+| 우회 권고 거절 | `advisory`, 0행 |
+| 미매칭이 이름 붙은 실패로 | `unmatched` |
+
+로그 왕복도 확인했다 — 배포된 서비스가 '파나마 운하' 미매칭을 GCS 에 쓰고
+`PCTC_LOG_BUCKET` 을 설정한 로컬 `chatbot/logs.py` 가 그걸 읽어냈다.
+이 왕복이 되어야 커버리지 지표가 배포 후에도 살아 있는 것이다.
+
+배포에서 밟은 함정 하나 더: `gcloud run deploy --source` 는 **Compute 기본
+서비스 계정**으로 빌드하는데, 최근 만든 프로젝트에서는 이 계정에 기본 역할이
+없다. 증상이 권한 이야기가 아니라 `could not resolve source` 로 나온다.
+스크립트가 `roles/cloudbuild.builds.builder` 를 부여한다.
 
 ### 검증 스위트 — 전부 green (2026-08-13 확인)
 
