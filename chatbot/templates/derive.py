@@ -147,6 +147,53 @@ def delay_propagation(rows: list[dict]) -> list[dict]:
     return _propagate(rows, since=None)
 
 
+def cargo_buffer(rows: list[dict]) -> list[dict]:
+    """
+    화물의 요구 도착일까지 남은 여유(버퍼)를 일 단위로 낸다.
+
+        버퍼 = 요구 도착일 - 입항 예정
+
+    같은 3일 지연이라도 화물마다 심각도가 다르다는 실무 감각이 이 계산의
+    전부다. 다만 **심각도를 점수로 매기지 않는다** — 여유일과 요구일을
+    그대로 내고, 그게 급한지는 읽는 사람이 판단한다. 여기에 '위험' 같은
+    라벨을 붙이는 순간 그건 우리가 만든 판정이지 그래프의 사실이 아니다.
+
+    여유가 음수면 계획 자체가 요구일을 못 맞춘다는 뜻이라 그대로 낸다.
+    0 으로 깎으면 '빠듯함'과 '이미 늦음'이 같은 값이 된다.
+    """
+    out = []
+    for r in rows:
+        eta = _dt(r.get("eta"))
+        required = _dt(r.get("required"))
+        buffer_days = None
+        if eta is not None and required is not None:
+            buffer_days = str(round((required - eta).total_seconds() / 86400, 1))
+        out.append({**r, "bufferDays": buffer_days})
+    return out
+
+
+def plan_vs_actual(rows: list[dict]) -> list[dict]:
+    """
+    기항별 계획 대비 실제 편차를 시간 단위로 낸다.
+
+    실제 시각이 없는 기항(아직 안 지난 기항)은 편차를 비워 둔다. 0 으로
+    채우면 '정시 도착'과 '아직 도착 안 함'이 같은 값이 되는데, 둘은 정반대
+    사실이다.
+    """
+    out = []
+    for r in rows:
+        row = dict(r)
+        for planned_key, actual_key, out_key in (
+                ("eta", "actualEta", "etaDiffHours"),
+                ("etd", "actualEtd", "etdDiffHours")):
+            planned, actual = _dt(r.get(planned_key)), _dt(r.get(actual_key))
+            row[out_key] = (
+                str(int((actual - planned).total_seconds() // 3600))
+                if planned is not None and actual is not None else None)
+        out.append(row)
+    return out
+
+
 def outlook_propagation(rows: list[dict]) -> list[dict]:
     """
     아직 지나지 않은 통과 지점에 걸리는 사건만 남긴 지연 전파.
