@@ -1,0 +1,11 @@
+{"logged_at": "2026-08-12T14:11:06+00:00", "alias": "Middle East", "expected_class": "GeoEntity", "reason": "일치하는 표기 없음", "candidates": [], "question": "Middle East War Pushes China Toward the Arctic Trade Route"}
+{"logged_at": "2026-08-12T14:39:27+00:00", "alias": "파나마 운하", "expected_class": "Chokepoint", "reason": "일치하는 표기 없음", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-12T15:24:26+00:00", "alias": "파나마 운하", "expected_class": "Chokepoint", "reason": "일치하는 표기 없음", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-12T15:25:13+00:00", "alias": "파나마 운하", "expected_class": "Chokepoint", "reason": "일치하는 표기 없음", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-12T15:26:28+00:00", "alias": "파나마 운하", "expected_class": "Chokepoint", "reason": "일치하는 표기 없음", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-12T15:44:36+00:00", "alias": "파나마 운하", "expected_class": "Chokepoint", "reason": "일치하는 표기 없음", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-12T16:08:48+00:00", "alias": "파나마 운하", "expected_class": "Chokepoint", "reason": "일치하는 표기 없음", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-12T16:33:46+00:00", "alias": "파나마 운하", "expected_class": "Chokepoint", "reason": "일치하는 표기 없음", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-12T16:36:09+00:00", "alias": "", "expected_class": "Chokepoint", "reason": "라우터가 질문에서 표기를 뽑지 못함", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-12T16:36:16+00:00", "alias": "", "expected_class": "Chokepoint", "reason": "라우터가 질문에서 표기를 뽑지 못함", "candidates": [], "question": "파나마 운하 막히면 뭐가 걸려?"}
+{"logged_at": "2026-08-12T16:40:19+00:00", "alias": "수에즈 운하", "expected_class": "DisruptionEvent", "reason": "일치하는 표기 없음", "candidates": [], "question": "수에즈 운하의 현재 상황 알려줘"}

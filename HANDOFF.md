@@ -1,0 +1,258 @@
+# 세션 인계 문서
+
+작성: 2026-08-13 · 다음 세션이 이 파일 + `CLAUDE.md` + `ROADMAP.md` 만 읽고
+이어서 작업할 수 있도록 쓴다.
+
+- `CLAUDE.md` — 절대 원칙, 확정된 아키텍처 결정, 완료 항목. **먼저 읽는다.**
+- `ROADMAP.md` — 원래 계획. Phase 0 표는 낡았다(v0.2 초기 기준).
+- 이 파일 — 지금 어디까지 왔고, 무엇이 열려 있고, 왜 그렇게 정했는가.
+
+---
+
+## 1. 한 줄 요약
+
+완성차 해상운송(PCTC) 교란 진단 챗봇. 뉴스에서 감지한 사건이 우리 항차·화물·
+납기에 어떻게 닿는지 **온톨로지 쿼리로 판정**하고, LLM은 감지와 서술만 한다.
+질의응답·뉴스수집·LLM추출·향후전망까지 동작하며, 실행은 `python ask.py`.
+
+---
+
+## 2. 지금 돌아가는 것
+
+### 실행
+
+```powershell
+cd c:\Users\kk200\moveai
+$env:PCTC_AS_OF = "2026-08-13T09:00:00"   # 아래 4-A 참조. 없으면 향후전망이 0건
+.\.venv\Scripts\python.exe ask.py          # 대화형 (기본 사용 방식)
+```
+
+| 명령 | 용도 |
+|---|---|
+| `python ask.py` | 대화형 챗봇. `/help` `/templates` `/events` `/save` `/quit` |
+| `python ask.py "질문"` | 단발 질문 |
+| `python ask.py --demo` | 골든셋 20문 일괄 + 라우팅 채점 |
+| `python ask.py --no-llm` | 키워드 폴백만 (자격증명 없이) |
+| `python collect.py` | GDELT 뉴스 수집 → `data/articles/` |
+| `python ingest.py` | 수집 기사 → LLM 추출 → 사건 인스턴스 승격 |
+
+### 검증 스위트 — 전부 green (2026-08-13 확인)
+
+| 스크립트 | 결과 |
+|---|---|
+| `build_ontology.py` | 통과 · 클래스 35 / 객체속성 24 / 데이터속성 38 / 852 트리플 |
+| `run_cq.py` | 통과 · B4 과탐지 v0.1 2건 → v0.2 1건 |
+| `run_vertical_slice.py` | 전 구간 통과 (검사 8종) |
+| `run_extraction_check.py` | 17/17 |
+| `ask.py --demo` | 라우팅 **20/20** (LLM 20건 / 폴백 0건) |
+
+`--no-llm` 폴백 경로는 16/20 이 정상이다. 키워드 폴백은 범위 판정(scope)과
+지연·약관 템플릿을 못 고른다 — **일부러 못 하게 뒀다**(§5-C).
+
+### 템플릿 13종
+
+| 키 | 답하는 것 | 파라미터 |
+|---|---|---|
+| `EXPOSURE_BY_CHOKEPOINT` | 요충지 막히면 걸리는 항차 | Chokepoint |
+| `IMPACT_PATH_BY_EVENT` | 사건 → 화물 → 수요지 파급 범위 | DisruptionEvent |
+| `DELAY_BY_EVENT` | 지연 하한선 + 수정 ETA | DisruptionEvent |
+| `CONTRACT_RISK_BY_EVENT` | 걸리는 B/L 약관 조항 + 원문 발췌 | DisruptionEvent |
+| `OUTLOOK_BY_VOYAGE` | 이 항차에 **앞으로** 닿는 사건 | Voyage |
+| `FLEET_OUTLOOK` | 선대 전체에 **앞으로** 닿는 사건 | 없음 |
+| `EVENT_SUMMARY` | 사건 개요 | DisruptionEvent |
+| `EVIDENCE_BY_EVENT` | 근거 기사·출처 | DisruptionEvent |
+| `ROUTES_BY_CHOKEPOINT` | 요충지를 지나는 항로 | Chokepoint |
+| `PORTCALLS_BY_VOYAGE` | 기항 일정 | Voyage |
+| `CARGO_BY_VOYAGE` | 실린 화물과 수요지 | Voyage |
+| `CHOKEPOINTS_BY_DESTINATION` | 수요지 물량이 지나는 요충지 | DemandPoint |
+| `ACTIVE_EVENTS` | 사건 전체 목록 | 없음 |
+
+### 데이터 — 전부 합성이다
+
+3척 / 3항차 / 11기항 / 화물 5건(17,500대) / 항로 2개 / 사건 4건 / 약관 조항 15.
+선박명·IMO·시각 전부 지어낸 값이며 **실제 현대글로비스 운항 정보가 아니다.**
+사용자가 "실데이터는 얻을 수 없으니 가짜로 충분하다"고 확인했다.
+
+규모가 작은 것은 의도다. 판별력(수에즈 사건에 0138E는 걸리고 0142E는 안 걸린다)이
+목적이지 규모감이 아니다. 100척을 지어내면 검증 시나리오가 노이즈에 묻힌다.
+
+정의 위치: `build_ontology.INSTANCES`(베이스) + `scenarios/glovis_fleet.py`(선단
+오버레이) + `scenarios/fake_events.py`(사건 오버레이). 세 곳 모두 선언 형식이
+`(개체명, 클래스, 속성dict)` 로 같아서, 실데이터가 생기면 변환기만 쓰면 된다.
+
+---
+
+## 3. 절대 지켜야 하는 선 (재논의 금지 — 근거는 CLAUDE.md)
+
+1. **판정은 온톨로지가 한다.** LLM 출력이 판정처럼 보이는 자리에는 반드시
+   SPARQL 검증 게이트가 있다.
+2. **서비스 경계는 진단까지.** 대체 항만·우회 권고 로직은 만들지 않는다.
+3. **지연은 하한선만.** 분포·기대값·확률 없음. 답변에 하한선임을 항상 명시.
+4. **'앞으로'는 계산 가능한 것만.** 이미 그래프에 있는 사건 × 아직 안 지난
+   통과 지점. 미발생 사건의 확률·위험점수는 advisory 로 돌려보낸다.
+5. **LLM은 URI를 만들지 않는다.** 표기(alias)만 뽑고 매핑은 SPARQL 역조회.
+6. **LLM 접속은 Vertex AI 하나뿐.** AI Studio 경로는 전부 제거됨(사용자 지시).
+7. **자동 송부 금지.** 메일·보고서는 초안까지.
+
+---
+
+## 4. 지금 열려 있는 것
+
+### A. 알려진 함정 — 합성 데이터의 시각축
+
+데이터가 2026-07~08 에 고정돼 있다. 실제 시계가 그 축을 지나면
+`OUTLOOK_*` 템플릿이 **항상 0건**이 된다. 데이터를 미래로 밀지 말고
+`PCTC_AS_OF` 환경변수로 기준 시각을 옮긴다 — 데이터를 고치면 `run_cq.py` B4
+비교와 다른 골든셋 기대값까지 흔들린다.
+
+### B. 바로 다음 후보 — `EVENTS_BY_LOCATION` (권장)
+
+**측정으로 찾았다.** 사용자가 "수에즈 운하의 현재 상황 알려줘"를 물었고
+`unmatched` 로 실패했다. 원인은 이름이 아니라 **클래스 불일치**다:
+
+```
+'수에즈 운하' → DisruptionEvent 로 조회  실패
+              → Chokepoint      로 조회  성공 (SUEZ)
+```
+
+라우터가 "현재 상황"을 보고 `EVENT_SUMMARY`(DisruptionEvent 요구)를 골랐는데,
+**지점을 지목해 그 지점의 사건을 묻는 템플릿이 없다.** 요충지를 받는 템플릿
+둘은 각각 '우리 배 노출'과 '지나는 항로'를 답하지 사건을 답하지 않는다.
+
+- 조인은 `?event pctc:affects ?geo` 한 줄. 해역→요충지 UNION 도 재사용 가능
+  (`_outlook_sparql()` 참고).
+- 부수 효과: 이 실패가 지금 `eval/unmatched_alias.jsonl` 에 쌓여 있는데,
+  그 로그는 "온톨로지에 없는 개체" 목록이다. 수에즈는 있으므로 **로그가
+  잘못된 이야기를 하고 있다.** 템플릿을 만들면 자연히 해소된다.
+- ✗ 하지 말 것: 매핑 실패 시 다른 클래스로 재시도. "표기를 못 찾음"과
+  "템플릿을 잘못 고름"이 한 덩어리가 되어 커버리지 지표가 죽는다.
+
+### C. 그 다음 후보 — 집계 템플릿
+
+`eval/unsupported_questions.jsonl` 이 가리키는 1순위. "총 몇 척", "총 적재능력"
+같은 합계·평균·비교. 지금은 `unsupported` 로 정직하게 거절한다.
+
+### D. 미구현 게이트
+
+| 게이트 | 내용 | 상태 |
+|---|---|---|
+| E1 인스턴스 실재 | 표기 → URI | ✅ |
+| E2 제약 만족 | 경로위기 ↔ 요충지 (E2b 포함) | ✅ |
+| A3 복수 출처 | 독립 출처 2개 미만이면 확신 낮춤 | ❌ |
+| E5 확신 표기 | 모든 수치에 확정/추정 구분 | 부분 (답변 렌더러가 표기만) |
+
+### E. ROADMAP 잔여
+
+5번 노출도 결합 위기등급 · 7번 자유 SPARQL 생성(**의도적으로 마지막**) ·
+8번 메일 초안 + 승인 큐(테이블 하나로: `email_drafts`, status 필드).
+
+### F. 판단 보류된 것 (사용자 결정 필요)
+
+- 베이스 `ROUTE_FEA1` 에 바브엘만데브 구간 추가 → CQ 기준 시나리오를 건드린다.
+- 해역→요충지 조인을 `EXPOSURE_BY_CHOKEPOINT` / `IMPACT_PATH_BY_EVENT` 로
+  확대 (지금은 `DELAY_BY_EVENT` 와 `OUTLOOK_*` 에만 있다) → 도메인 판단.
+- `requirements.txt` 없음 (제안했으나 요청받지 않음).
+
+---
+
+## 5. 이 프로젝트에서 반복해서 드러난 것 — 다음 세션이 알아야 할 교훈
+
+### A. 가장 위험한 실패는 '엉뚱한 질문에 대한 맞는 답'이다
+
+틀린 답은 검증에서 걸리지만 이건 통과해 버린다. 실제로 세 번 겪었다:
+
+1. "수에즈 대신 어디로 우회해야 해?" → 수에즈 경유 **항로 목록**이 나갔다
+   (confidence medium). 권고 안 한다는 원칙이 로직엔 있는데 **출력 단에서
+   새고 있었다.** → `scope` 4값 도입.
+2. "오늘 서울 날씨 어때?" → `ACTIVE_EVENTS` 결과를 아는 얼굴로 냈다.
+   → 낮은 확신은 표 **위에** 경고로 띄운다(아래 각주면 표를 답으로 읽은 뒤 본다).
+3. 향후 전망 0건이 "안전"으로 읽히는 문제 → `TemplateDef.note` 를 만들어
+   **0건일 때도** 전제를 낸다.
+
+### B. 조용한 실패를 세 번 만들었다 — 전부 "성공처럼 보이는 출력"이었다
+
+1. `except: pass` — LLM 라우팅이 100% 실패하는데 요약은 "10/10"을 찍었다.
+2. 부분 폴백 — 16/20만 LLM인데 경고가 없었다(`if not by_llm` 조건 탓).
+3. advisory 누출 — 위 A-1.
+
+교훈: **폴백은 설계된 동작이지만 조용해서는 안 된다.** 이유를
+`fallback_reason` 에 실어 올리고 요약에 찍는다.
+
+### C. 키워드 폴백을 일부러 멍청하게 유지한다
+
+동의어 사전이나 형태소 분석이 붙으면 의도 분류 로직이 두 벌이 되고, 어느 쪽이
+틀렸는지 구분할 수 없어진다. 규칙은 '정규식 하나 → 템플릿 하나'까지만.
+폴백이 scope 를 못 판정하는 것도 **의도적으로 드러낸 것**이다(기본값
+`answerable` 로 둬서 방어선이 없다는 사실이 보이게).
+
+### D. 로그가 곧 다음 할 일 목록이다
+
+| 파일 | 뜻하는 것 | 현재 |
+|---|---|---|
+| `eval/unmatched_alias.jsonl` | 온톨로지에 **없는 개체** | 11줄 |
+| `eval/unsupported_questions.jsonl` | **없는 템플릿** | 2줄 |
+| `eval/rejected_events.jsonl` | 추출됐으나 승격 실패 | 39줄 |
+
+`irrelevant` 질문은 일부러 로그에 안 쌓는다 — 섞이면 후보 목록을 빈도순으로
+못 읽는다. 실제로 이 로그들이 온톨로지 확장을 두 번 이끌었다(부산항 파업
+축약형 → `hasAlias` domain 제거 / 홍해·호르무즈 → `containsChokepoint` 신설).
+
+### E. 테스트 스위트가 못 찾는 것을 '측정'이 찾는다
+
+골든셋 14문은 전부 범위 안 질문이라 advisory 누출을 못 잡았다. 질문 16개로
+커버리지를 따로 재보니 바로 나왔다. 챗봇으로 바꾸자마자 범위 밖 질문 문제가
+드러난 것도 같은 패턴이다. **새 기능을 붙이면 골든셋 밖에서 한 번 재본다.**
+
+### F. 음성 대조군 없는 검사는 검사가 아니다
+
+`run_extraction_check.py` 는 위반을 직접 주입해 게이트가 무는지까지 본다.
+`run_vertical_slice.py` 의 향후전망 검사도 양성·음성 동시 확인이다
+(0142E는 잡히고 0138E는 빠지되, 사건을 직접 물으면 0138E가 그대로 나온다).
+
+---
+
+## 6. 코드 지도
+
+```
+ask.py                  진입점. 대화형 챗봇 + --demo 골든셋 20문
+collect.py / ingest.py  뉴스 수집 / 추출·승격 배치
+
+llm/       client.py     Vertex AI 호출 (여기만 벤더 의존)
+           skills.py     라우팅 스킬 스펙 + 시스템 프롬프트 (enum 은 registry 에서 런타임)
+           extraction.py 추출 스킬 스펙 (enum 은 온톨로지에서 런타임)
+           models.py     Pydantic 검증 (RouteDecision, ExtractionResult)
+router/    dispatch.py   고정 DAG: 라우팅→매핑→검증→실행. scope 처리도 여기
+           keyword.py    자격증명 없을 때의 결정적 폴백
+mapper/    resolve.py    hasAlias 역조회 + 미매칭 로그
+templates/ registry.py   템플릿 13종 + 파라미터 화이트리스트 검증
+           derive.py     결정론적 후처리(시각 산술). LLM 접근 금지 구역
+gates/     validate.py   E1 / E2 / E2b
+reporter/  answer.py     결과 → 마크다운 (판정 금지 구역)
+           render.py     보고서
+extractor/ promote.py    E1/E2 사전차단 + 결정적 URI 명명(중복 억제)
+scenarios/ glovis_fleet.py, fake_events.py   오버레이 (베이스 불변)
+build_ontology.py       OWL 스키마 + 인스턴스 → TTL. 스키마 변경은 반드시 여기서
+```
+
+**금지 구역 두 곳**: `templates/derive.py` 와 `reporter/answer.py` 에
+조건 분기로 위험도를 매기거나 "따라서 ○○해야 한다"를 쓰는 코드가 생기면,
+판정과 권고가 서술 계층으로 샌 것이다.
+
+**`pctc-ontology.ttl` 을 손으로 고치지 않는다.** 항상 `build_ontology.py` 재실행.
+
+---
+
+## 7. 환경
+
+```
+.env                    GOOGLE_CLOUD_PROJECT / GOOGLE_CLOUD_LOCATION (git 제외)
+gcloud auth application-default login    선행 필요
+.venv\Scripts\python.exe                 rdflib 7.6.0, google-genai, pydantic v2
+```
+
+자격증명이 없으면 자동으로 키워드 폴백으로 내려가고 stderr 로 알린다.
+답변마다 `> 라우터 llm` / `> 라우터 keyword` 로 어느 경로였는지 표시된다.
+
+**모델 후보는 실제 호출로 검증한 것만 `KNOWN_MODELS` 에 넣는다.**
+`list_models()` 에 떠도 404 나는 경우를 실제로 겪었다. 현재: `gemini-2.5-flash`,
+`gemini-2.5-flash-lite` (Vertex us-central1 확인).
